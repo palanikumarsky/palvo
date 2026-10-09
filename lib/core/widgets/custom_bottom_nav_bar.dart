@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:palvo/constants.dart';
+import 'package:palvo/core/theme/app_colors.dart';
 
 class BottomNavItem {
   final IconData icon;
@@ -116,7 +116,10 @@ class _Badge extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xFFD32F2F), // badge red
         borderRadius: BorderRadius.circular(11),
-        border: Border.all(color: AppColors.white, width: 2), // ring separates badge from icon
+        border: Border.all(
+          color: AppColors.white,
+          width: 2,
+        ), // ring separates badge from icon
       ),
       alignment: Alignment.center,
       child: Text(

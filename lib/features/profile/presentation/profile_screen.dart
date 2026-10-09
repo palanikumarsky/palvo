@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:palvo/constants.dart';
+import 'package:palvo/core/theme/app_colors.dart';
 import 'package:palvo/core/constants/app_constants.dart';
-import 'package:palvo/core/constants/styles.dart';
+import 'package:palvo/core/theme/app_text_styles.dart';
 import 'package:palvo/features/auth/bloc/auth_bloc.dart';
 import 'package:palvo/features/auth/presentation/signin_screen.dart';
-import 'package:palvo/features/profile/data/sample_spaces.dart';
+import 'package:palvo/features/profile/data/spaces_repository.dart';
 import 'package:palvo/features/profile/models/space.dart';
 import 'package:palvo/features/profile/widgets/profile_header.dart';
 import 'package:palvo/features/profile/widgets/profile_section.dart';
@@ -22,13 +22,12 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   // TODO: lift into an app-wide theme controller so it actually changes the theme.
   ThemeMode _themeMode = ThemeMode.system;
-  List<Space> _spaces = [];
+  late final Future<List<Space>> _spaces;
 
   @override
   void initState() {
     super.initState();
-    // TODO: replace sample data with spaces fetched from the API.
-    _spaces = loadSampleSpaces();
+    _spaces = context.read<SpacesRepository>().getMySpaces();
   }
 
   void _onAuthStateChanged(BuildContext context, AuthState state) {
@@ -38,6 +37,37 @@ class _ProfileScreenState extends State<ProfileScreen> {
         (route) => false,
       );
     }
+  }
+
+  List<Widget> _buildSpaces(AsyncSnapshot<List<Space>> snapshot) {
+    if (snapshot.connectionState != ConnectionState.done) {
+      return const [
+        Padding(
+          padding: EdgeInsets.all(20),
+          child: Center(child: CircularProgressIndicator()),
+        ),
+      ];
+    }
+
+    final spaces = snapshot.data ?? const [];
+    final message = snapshot.hasError
+        ? snapshot.error.toString()
+        : spaces.isEmpty
+        ? AppConstants.noSpaces
+        : null;
+    if (message != null) {
+      return [
+        Padding(
+          padding: const EdgeInsets.all(20),
+          child: Text(
+            message,
+            style: const TextStyle(color: Color(0xFF64748B)),
+          ),
+        ),
+      ];
+    }
+
+    return [for (final space in spaces) SpaceTile(space: space, onTap: () {})];
   }
 
   @override
@@ -73,22 +103,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ],
               ),
               const SizedBox(height: 24),
-              ProfileSection(
-                title: AppConstants.mySpaces,
-                children: _spaces.isEmpty
-                    ? const [
-                        Padding(
-                          padding: EdgeInsets.all(20),
-                          child: Text(
-                            AppConstants.noSpaces,
-                            style: TextStyle(color: Color(0xFF64748B)),
-                          ),
-                        ),
-                      ]
-                    : [
-                        for (final space in _spaces)
-                          SpaceTile(space: space, onTap: () {}),
-                      ],
+              FutureBuilder<List<Space>>(
+                future: _spaces,
+                builder: (context, snapshot) => ProfileSection(
+                  title: AppConstants.mySpaces,
+                  children: _buildSpaces(snapshot),
+                ),
               ),
               const SizedBox(height: 24),
               ProfileSection(

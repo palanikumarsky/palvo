@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:palvo/constants.dart';
+import 'package:palvo/core/theme/app_colors.dart';
 
 /// Uppercase section label followed by a rounded white card.
 /// Children are separated by dividers.

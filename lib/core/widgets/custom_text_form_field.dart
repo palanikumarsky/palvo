@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:palvo/constants.dart';
+import 'package:palvo/core/theme/app_colors.dart';
 
 class CustomTextFormField extends StatefulWidget {
   final String label;

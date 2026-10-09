@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:palvo/constants.dart';
-
-
+import 'package:palvo/core/theme/app_colors.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -49,7 +47,10 @@ class HomeScreen extends StatelessWidget {
                     },
                     child: const Text(
                       'Get Started',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ),

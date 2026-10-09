@@ -1,7 +1,7 @@
 import 'package:palvo/features/auth/models/user.dart';
 
 /// Contract for authentication. Screens and blocs depend only on this, so the
-/// fake and real (dio) implementations can be swapped freely.
+/// mock and real (dio) implementations can be swapped freely.
 ///
 /// Implementations throw [AuthException] for expected failures.
 abstract class AuthRepository {

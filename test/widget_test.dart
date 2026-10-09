@@ -8,12 +8,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:palvo/app.dart';
-import 'package:palvo/features/auth/data/fake_auth_repository.dart';
+import 'package:palvo/mock/repositories/mock_auth_repository.dart';
+import 'package:palvo/mock/repositories/mock_spaces_repository.dart';
 
 void main() {
   testWidgets('Counter increments smoke test', (WidgetTester tester) async {
     // Build our app and trigger a frame.
-    await tester.pumpWidget(PalvoApp(authRepository: FakeAuthRepository()));
+    await tester.pumpWidget(
+      PalvoApp(
+        authRepository: MockAuthRepository(),
+        spacesRepository: MockSpacesRepository(),
+      ),
+    );
 
     // Verify that our counter starts at 0.
     expect(find.text('0'), findsOneWidget);

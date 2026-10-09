@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:palvo/constants.dart';
+import 'package:palvo/core/theme/app_colors.dart';
 import 'package:palvo/core/constants/app_constants.dart';
 
 /// Theme row with a System / Light / Dark segmented control.

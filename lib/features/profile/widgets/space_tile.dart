@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:palvo/constants.dart';
+import 'package:palvo/core/theme/app_colors.dart';
 import 'package:palvo/core/constants/app_constants.dart';
+import 'package:palvo/core/theme/app_text_styles.dart';
 import 'package:palvo/features/profile/models/space.dart';
 
 class SpaceTile extends StatelessWidget {
@@ -25,14 +26,7 @@ class SpaceTile extends StatelessWidget {
                 color: space.color,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Text(
-                space.initial,
-                style: const TextStyle(
-                  color: AppColors.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+              child: Text(space.initial, style: TextStyles.whiteBold20),
             ),
             const SizedBox(width: 16),
             Expanded(
@@ -40,11 +34,12 @@ class SpaceTile extends StatelessWidget {
                 space.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w500,
-                  color: Color(0xFF111729),
-                ),
+                style: TextStyles.blackRegular16,
+                // style: const TextStyle(
+                //   fontSize: 17,
+                //   fontWeight: FontWeight.w500,
+                //   color: Color(0xFF111729),
+                // ),
               ),
             ),
             const SizedBox(width: 12),

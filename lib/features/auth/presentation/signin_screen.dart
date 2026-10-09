@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:palvo/constants.dart';
+import 'package:palvo/core/theme/app_colors.dart';
 import 'package:palvo/core/constants/app_constants.dart';
-import 'package:palvo/core/constants/styles.dart';
+import 'package:palvo/core/theme/app_text_styles.dart';
 import 'package:palvo/core/utils/validators.dart';
 import 'package:palvo/core/widgets/custom_button.dart';
 import 'package:palvo/core/widgets/custom_text_form_field.dart';
@@ -27,8 +27,8 @@ class _SignInScreenState extends State<SignInScreen> {
   void initState() {
     // TODO: implement initState
     super.initState();
-    emailController.text = "test@palvo.com";
-    passwordController.text = "Test12345";
+    emailController.text = "ravi@palvo.com";
+    passwordController.text = "Password123";
   }
 
   @override

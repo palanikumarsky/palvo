@@ -1,6 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:palvo/core/constants/asset_paths.dart';
-import 'package:palvo/core/constants/styles.dart';
+import 'package:palvo/core/theme/app_text_styles.dart';
 
 class AuthHeader extends StatelessWidget {
   const AuthHeader({super.key});

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:palvo/constants.dart';
+import 'package:palvo/core/theme/app_colors.dart';
 import 'package:palvo/core/constants/app_constants.dart';
-import 'package:palvo/core/constants/styles.dart';
+import 'package:palvo/core/theme/app_text_styles.dart';
 import 'package:palvo/core/utils/setup_code_formatter.dart';
 import 'package:palvo/core/utils/validators.dart';
 import 'package:palvo/core/widgets/custom_banner.dart';

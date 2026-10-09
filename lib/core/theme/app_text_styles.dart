@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:palvo/constants.dart';
+import 'package:palvo/core/theme/app_colors.dart';
 
 class TextStyles {
   // ========================
@@ -83,6 +83,16 @@ class TextStyles {
     fontSize: 16,
     fontWeight: FontWeight.normal,
     color: AppColors.primary,
+  );
+  static TextStyle whiteRegular16 = GoogleFonts.poppins(
+    fontSize: 16,
+    fontWeight: FontWeight.normal,
+    color: AppColors.white,
+  );
+  static TextStyle blackRegular16 = GoogleFonts.inter(
+    fontSize: 16,
+    fontWeight: FontWeight.normal,
+    color: AppColors.black,
   );
 
   static TextStyle primaryRegular14 = GoogleFonts.poppins(

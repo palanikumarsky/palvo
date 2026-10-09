@@ -1,8 +1,7 @@
 import 'package:palvo/features/profile/models/space.dart';
 
-// TODO: replace with spaces fetched from the API.
 // Shaped like the spaces list API response so parsing is exercised too.
-const List<Map<String, dynamic>> _sampleSpacesJson = [
+const List<Map<String, dynamic>> _spacesJson = [
   {
     'id': '7375712d-1ac3-433a-ba4c-03d6e682e782',
     'name': 'Family',
@@ -61,4 +60,4 @@ const List<Map<String, dynamic>> _sampleSpacesJson = [
   },
 ];
 
-List<Space> loadSampleSpaces() => _sampleSpacesJson.map(Space.fromJson).toList();
+List<Space> mockSpaces() => _spacesJson.map(Space.fromJson).toList();

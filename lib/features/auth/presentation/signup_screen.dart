@@ -9,7 +9,7 @@ import 'package:palvo/core/widgets/custom_banner.dart';
 import 'package:palvo/core/widgets/custom_button.dart';
 import 'package:palvo/core/widgets/custom_text_form_field.dart';
 import 'package:palvo/features/auth/bloc/auth_bloc.dart';
-import 'package:palvo/features/home/presentation/home_screen.dart';
+import 'package:palvo/features/shell/presentation/main_shell.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -59,7 +59,7 @@ class _SignupScreenState extends State<SignupScreen> {
       // Clear the stack so the sign-in screen underneath is removed too.
       Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(builder: (context) => const HomeScreen()),
+        MaterialPageRoute(builder: (context) => const MainShell()),
         (route) => false,
       );
     } else if (state is AuthFailure) {

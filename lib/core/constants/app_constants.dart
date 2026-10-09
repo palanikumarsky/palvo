@@ -2,10 +2,29 @@ class AppConstants {
   // App
   static const String appName = "Palvo";
   static const String bundleId = "com.palvo.app";
+  static const String tagline = "Palvo · People Always Linked, Verified Online";
 
   // Navigation
   static const String home = "Home";
   static const String profile = "Profile";
+  static const String dms = "DMs";
+  static const String threads = "Threads";
+  static const String you = "You";
+
+  // Profile
+  static const String appearance = "Appearance";
+  static const String theme = "Theme";
+  static const String themeSystem = "System";
+  static const String themeLight = "Light";
+  static const String themeDark = "Dark";
+  static const String mySpaces = "My Spaces";
+  static const String noSpaces = "You haven't joined any spaces yet";
+  static const String account = "Account";
+  static const String signOut = "Sign out";
+  static const String roleOwner = "Owner";
+  static const String roleAdmin = "Admin";
+  static const String roleMember = "Member";
+  static const String rolePending = "Pending";
 
   // Actions
   static const String signIn = "Sign In";

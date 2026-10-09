@@ -16,16 +16,31 @@ class TextStyles {
     fontWeight: FontWeight.bold,
     color: AppColors.primary,
   );
+  static TextStyle whiteBold32 = GoogleFonts.inter(
+    fontSize: 32,
+    fontWeight: FontWeight.bold,
+    color: AppColors.white,
+  );
+  static TextStyle blackBold32 = GoogleFonts.inter(
+    fontSize: 32,
+    fontWeight: FontWeight.bold,
+    color: AppColors.black,
+  );
+
   static TextStyle primaryBold24 = GoogleFonts.poppins(
     fontSize: 24,
     fontWeight: FontWeight.bold,
     color: AppColors.primary,
   );
-
   static TextStyle whiteBold24 = GoogleFonts.inter(
     fontSize: 24,
     fontWeight: FontWeight.bold,
     color: AppColors.white,
+  );
+  static TextStyle blackBold24 = GoogleFonts.inter(
+    fontSize: 24,
+    fontWeight: FontWeight.bold,
+    color: AppColors.black,
   );
 
   static TextStyle primaryBold20 = GoogleFonts.poppins(
@@ -44,10 +59,20 @@ class TextStyles {
     color: AppColors.black,
   );
 
+  static TextStyle primaryBold16 = GoogleFonts.poppins(
+    fontSize: 16,
+    fontWeight: FontWeight.bold,
+    color: AppColors.primary,
+  );
   static TextStyle whiteBold16 = GoogleFonts.poppins(
     fontSize: 16,
     fontWeight: FontWeight.bold,
     color: AppColors.white,
+  );
+  static TextStyle blackBold16 = GoogleFonts.inter(
+    fontSize: 16,
+    fontWeight: FontWeight.bold,
+    color: AppColors.black,
   );
 
   // ========================

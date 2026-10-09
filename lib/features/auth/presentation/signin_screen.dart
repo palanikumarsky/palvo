@@ -9,7 +9,7 @@ import 'package:palvo/core/widgets/custom_text_form_field.dart';
 import 'package:palvo/features/auth/bloc/auth_bloc.dart';
 import 'package:palvo/features/auth/presentation/signup_screen.dart';
 import 'package:palvo/features/auth/widgets/auth_header.dart';
-import 'package:palvo/features/home/presentation/home_screen.dart';
+import 'package:palvo/features/shell/presentation/main_shell.dart';
 
 class SignInScreen extends StatefulWidget {
   const SignInScreen({super.key});
@@ -22,6 +22,14 @@ class _SignInScreenState extends State<SignInScreen> {
   final _formKey = GlobalKey<FormState>();
   final TextEditingController emailController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
+
+  @override
+  void initState() {
+    // TODO: implement initState
+    super.initState();
+    emailController.text = "test@palvo.com";
+    passwordController.text = "Test12345";
+  }
 
   @override
   void dispose() {
@@ -50,7 +58,7 @@ class _SignInScreenState extends State<SignInScreen> {
     if (state is AuthAuthenticated) {
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (context) => const HomeScreen()),
+        MaterialPageRoute(builder: (context) => const MainShell()),
       );
     } else if (state is AuthFailure) {
       ScaffoldMessenger.of(context)

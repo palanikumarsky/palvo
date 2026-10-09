@@ -12,11 +12,21 @@ class FakeAuthRepository implements AuthRepository {
 
   final List<_FakeAccount> _accounts = [
     _FakeAccount(
-      user: const User(id: 'u1', name: 'Demo User', email: 'demo@palvo.com'),
+      user: User(
+        id: 'u1',
+        name: 'Demo User',
+        email: 'demo@palvo.com',
+        createdAt: DateTime(2026, 1, 1),
+      ),
       password: 'Password123',
     ),
     _FakeAccount(
-      user: const User(id: 'u2', name: 'Test User', email: 'test@palvo.com'),
+      user: User(
+        id: 'u2',
+        name: 'Test User',
+        email: 'test@palvo.com',
+        createdAt: DateTime(2026, 1, 1),
+      ),
       password: 'Test12345',
     ),
   ];
@@ -70,6 +80,7 @@ class FakeAuthRepository implements AuthRepository {
       id: 'u${_nextId++}',
       name: name.trim(),
       email: normalizedEmail,
+      createdAt: DateTime.now(),
     );
     _accounts.add(_FakeAccount(user: user, password: password));
     _setupCodes.remove(code);

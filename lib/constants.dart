@@ -10,4 +10,5 @@ class AppColors {
   static const lightGray = Color(0xFFBDBDBD);
   static const border = Color(0xFFA9A9AA); // dividers, input borders
   static const black = Color(0xFF000000);
+  static const danger = Color(0xFFB91C1C); // destructive actions, e.g. sign out
 }

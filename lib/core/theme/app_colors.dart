@@ -5,6 +5,7 @@ class AppColors {
   static const accent = Color(0xFF6AD09D); // Palvo green
   static const dark = Color(0xFF20293A);
   static const white = Color(0xFFFFFFFF); // Palvo white
+  static const background = Color(0xFFF5F6FA); // screen background
   static const lightWhite = Color(0xFFF4EDED);
   static const gray = Color(0xFF555353);
   static const lightGray = Color(0xFFBDBDBD);

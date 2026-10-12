@@ -9,4 +9,8 @@ const errors = MockScenario(
   signInError: 'Invalid email or password',
   signUpError: 'This setup code has expired',
   spacesError: "Couldn't load your spaces",
+  createSpaceError: 'A space with this name already exists',
+  inviteError: 'This invite code has expired',
+  membersError: "Couldn't load members",
+  createChannelError: "Couldn't create the channel",
 );

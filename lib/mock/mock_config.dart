@@ -14,6 +14,10 @@ class MockScenario {
   final String? signInError;
   final String? signUpError;
   final String? spacesError;
+  final String? createSpaceError;
+  final String? inviteError;
+  final String? membersError;
+  final String? createChannelError;
 
   const MockScenario({
     required this.name,
@@ -21,6 +25,10 @@ class MockScenario {
     this.signInError,
     this.signUpError,
     this.spacesError,
+    this.createSpaceError,
+    this.inviteError,
+    this.membersError,
+    this.createChannelError,
   });
 }
 

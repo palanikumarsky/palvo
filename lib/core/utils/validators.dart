@@ -56,6 +56,27 @@ class Validators {
     return null;
   }
 
+  static String? spaceName(String? value) {
+    if (value == null || value.trim().isEmpty) {
+      return AppConstants.pleaseEnterSpaceName;
+    }
+    if (value.trim().length < 2) return AppConstants.spaceNameTooShort;
+    return null;
+  }
+
+  /// Optional email domain, without the `@`.
+  static String? emailDomain(String? value) {
+    final domain = value?.trim() ?? '';
+    if (domain.isEmpty) return null;
+    if (!RegExp(
+      r'^[a-z0-9-]+(\.[a-z0-9-]+)+$',
+      caseSensitive: false,
+    ).hasMatch(domain)) {
+      return AppConstants.enterValidDomain;
+    }
+    return null;
+  }
+
   /// Confirm password: pass in the original password's controller text.
   static String? Function(String?) confirmPassword(String Function() original) {
     return (value) {

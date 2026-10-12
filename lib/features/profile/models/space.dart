@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter/material.dart';
+import 'package:palvo/core/theme/avatar_colors.dart';
 
 enum SpaceRole {
   owner,
@@ -86,22 +87,13 @@ class Space extends Equatable {
     'status': status.name,
   };
 
-  String get initial =>
-      name.trim().isEmpty ? '?' : name.trim()[0].toUpperCase();
+  /// Display form of [type], e.g. "Organization".
+  String get typeLabel =>
+      type.isEmpty ? '' : '${type[0].toUpperCase()}${type.substring(1)}';
 
-  static const _avatarColors = [
-    Color(0xFF4F46E5), // indigo
-    Color(0xFF2D679D), // blue
-    Color(0xFFB45A1F), // amber brown
-    Color(0xFF0F766E), // teal
-    Color(0xFFBE185D), // pink
-    Color(0xFF7C3AED), // violet
-  ];
+  String get initial => initialOf(name);
 
-  /// The API has no color, so derive a stable one from the id.
-  Color get color =>
-      _avatarColors[id.codeUnits.fold(0, (a, b) => a + b) %
-          _avatarColors.length];
+  Color get color => avatarColorFor(id);
 
   @override
   List<Object?> get props => [

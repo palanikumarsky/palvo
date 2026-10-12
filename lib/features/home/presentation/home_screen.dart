@@ -1,60 +1,267 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:palvo/core/constants/app_constants.dart';
 import 'package:palvo/core/theme/app_colors.dart';
+import 'package:palvo/features/auth/bloc/auth_bloc.dart';
+import 'package:palvo/features/home/models/channel.dart';
+import 'package:palvo/features/home/presentation/join_space_screen.dart';
+import 'package:palvo/features/home/presentation/new_channel_screen.dart';
+import 'package:palvo/features/home/presentation/new_space_screen.dart';
+import 'package:palvo/features/home/presentation/request_sent_screen.dart';
+import 'package:palvo/features/home/widgets/channel_tile.dart';
+import 'package:palvo/features/members/models/join_request.dart';
+import 'package:palvo/features/members/presentation/members_screen.dart';
+import 'package:palvo/features/home/widgets/direct_message_tile.dart';
+import 'package:palvo/features/home/widgets/space_header.dart';
+import 'package:palvo/features/home/widgets/space_switcher_sheet.dart';
+import 'package:palvo/features/profile/data/spaces_repository.dart';
+import 'package:palvo/features/profile/data/spaces_route.dart';
+import 'package:palvo/features/profile/models/space.dart';
+import 'package:palvo/features/profile/widgets/profile_section.dart';
+import 'package:palvo/mock/fixtures/home.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  late Future<List<Space>> _spaces;
+  Space? _selected;
+
+  /// Join requests per space id, for the members badge. Cleared to refresh.
+  final Map<String, Future<List<JoinRequest>>> _requests = {};
+
+  /// Channels per space id, loaded when the space is first shown.
+  final Map<String, Future<List<Channel>>> _channels = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _spaces = context.read<SpacesRepository>().getMySpaces();
+  }
+
+  // Pending memberships can't be the current space.
+  List<Space> _openable(List<Space> spaces) =>
+      spaces.where((s) => s.status == SpaceStatus.verified).toList();
+
+  Future<void> _showSpaceSwitcher(List<Space> spaces, Space current) async {
+    final picked = await SpaceSwitcherSheet.show(
+      context,
+      spaces: spaces,
+      current: current,
+      unreadCounts: mockSpaceUnreadCounts,
+      onJoinWithCode: () {
+        Navigator.of(context).pop(); // close the switcher first
+        _joinSpace();
+      },
+      onNewSpace: () {
+        Navigator.of(context).pop();
+        _createSpace();
+      },
+    );
+    if (picked != null) setState(() => _selected = picked);
+  }
+
+  MaterialPageRoute<T> _route<T>(Widget screen, {bool dialog = false}) =>
+      spacesRoute<T>(context, screen, fullscreenDialog: dialog);
+
+  void _addSpace(Space space) {
+    _spaces = _spaces.then((spaces) => [...spaces, space]);
+  }
+
+  Future<void> _createSpace() async {
+    final created = await Navigator.of(
+      context,
+    ).push(_route<Space>(const NewSpaceScreen(), dialog: true));
+    if (created == null || !mounted) return;
+
+    setState(() {
+      _addSpace(created);
+      _selected = created;
+    });
+  }
+
+  void _joinSpace() => Navigator.of(context).push(_joinRoute());
+
+  // Join and "request sent" replace each other, so Done or back always
+  // returns straight to home.
+  Route<void> _joinRoute() => _route(
+    JoinSpaceScreen(
+      onRequested: (space, note) {
+        // Pending spaces show in the switcher but can't be opened yet.
+        setState(() => _addSpace(space));
+        Navigator.of(context).pushReplacement(_requestSentRoute(space, note));
+      },
+    ),
+  );
+
+  Route<void> _requestSentRoute(Space space, String? note) => _route(
+    RequestSentScreen(
+      space: space,
+      note: note,
+      onJoinAnother: () => Navigator.of(context).pushReplacement(_joinRoute()),
+    ),
+  );
+
+  Future<List<JoinRequest>> _requestsFor(Space space) {
+    // Only owners and admins verify requests.
+    if (space.role != SpaceRole.owner && space.role != SpaceRole.admin) {
+      return Future.value(const []);
+    }
+    return _requests[space.id] ??= context
+        .read<SpacesRepository>()
+        .getJoinRequests(space.id)
+        // The badge is a hint; don't fail the header over it.
+        .catchError((_) => <JoinRequest>[]);
+  }
+
+  String? get _currentUserId {
+    final auth = context.read<AuthBloc>().state;
+    return auth is AuthAuthenticated ? auth.user.id : null;
+  }
+
+  Future<List<Channel>> _channelsFor(Space space) => _channels[space.id] ??=
+      context.read<SpacesRepository>().getChannels(space.id);
+
+  Future<void> _createChannel(Space space) async {
+    final channel = await Navigator.of(context).push(
+      _route<Channel>(
+        NewChannelScreen(space: space, currentUserId: _currentUserId),
+        dialog: true,
+      ),
+    );
+    if (channel == null || !mounted) return;
+
+    setState(() {
+      _channels[space.id] = _channelsFor(
+        space,
+      ).then((channels) => [...channels, channel]);
+    });
+  }
+
+  Future<void> _openMembers(Space space) async {
+    await Navigator.of(context).push(
+      _route<void>(MembersScreen(space: space, currentUserId: _currentUserId)),
+    );
+    // Refresh the badge in case requests were verified or declined.
+    if (!mounted) return;
+    setState(() {
+      _requests.remove(space.id);
+    });
+  }
+
+  Widget _newButton(VoidCallback onPressed) {
+    return TextButton.icon(
+      onPressed: onPressed,
+      style: TextButton.styleFrom(
+        foregroundColor: AppColors.primary,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        minimumSize: Size.zero,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+      ),
+      icon: const Icon(Icons.add, size: 20),
+      label: const Text(AppConstants.newItem),
+    );
+  }
+
+  Widget _message(String text) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Text(
+          text,
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: Color(0xFF64748B)),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBody(Space space, List<Space> allSpaces) {
+    final directMessages = mockDirectMessages();
+
+    return Column(
+      children: [
+        FutureBuilder<List<JoinRequest>>(
+          future: _requestsFor(space),
+          builder: (context, snapshot) => SpaceHeader(
+            space: space,
+            pendingMemberCount: snapshot.data?.length ?? 0,
+            onSwitchSpace: () => _showSpaceSwitcher(allSpaces, space),
+            onMembersTap: () => _openMembers(space),
+          ),
+        ),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
+            children: [
+              FutureBuilder<List<Channel>>(
+                future: _channelsFor(space),
+                builder: (context, snapshot) => ProfileSection(
+                  title: AppConstants.channels,
+                  action: _newButton(() => _createChannel(space)),
+                  children: [
+                    if (snapshot.hasError)
+                      _message(snapshot.error.toString())
+                    else if (!snapshot.hasData)
+                      const Padding(
+                        padding: EdgeInsets.all(20),
+                        child: Center(child: CircularProgressIndicator()),
+                      )
+                    else
+                      for (final channel in snapshot.data!)
+                        ChannelTile(channel: channel, onTap: () {}),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 28),
+              ProfileSection(
+                title: AppConstants.directMessages,
+                action: _newButton(() {}),
+                children: [
+                  for (final dm in directMessages)
+                    DirectMessageTile(message: dm, onTap: () {}),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.primary,
-      body: SafeArea(
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Image.asset('assets/images/logo.png', width: 140),
-                const SizedBox(height: 24),
-                const Text(
-                  'Palvo',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 36,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Welcome',
-                  style: TextStyle(color: Colors.white70, fontSize: 16),
-                ),
-                const SizedBox(height: 40),
-                SizedBox(
-                  width: double.infinity,
-                  height: 52,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.accent,
-                      foregroundColor: AppColors.dark,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                    onPressed: () {
-                      // TODO: navigate to login / next screen
-                    },
-                    child: const Text(
-                      'Get Started',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+      backgroundColor: AppColors.background,
+      body: Container(
+        color: AppColors.white,
+        child: SafeArea(
+          bottom: false,
+          child: ColoredBox(
+            color: AppColors.background,
+            child: FutureBuilder<List<Space>>(
+              future: _spaces,
+              builder: (context, snapshot) {
+                // Keep showing the old list while a new future resolves.
+                if (!snapshot.hasData && !snapshot.hasError) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (snapshot.hasError) {
+                  return _message(snapshot.error.toString());
+                }
+
+                final allSpaces = snapshot.data ?? const <Space>[];
+                final openable = _openable(allSpaces);
+                if (openable.isEmpty) return _message(AppConstants.noSpaces);
+
+                final space = _selected ?? openable.first;
+                return _buildBody(space, allSpaces);
+              },
             ),
           ),
         ),

@@ -1,4 +1,9 @@
+import 'package:palvo/features/home/models/channel.dart';
+import 'package:palvo/features/members/models/invite_code.dart';
+import 'package:palvo/features/members/models/join_request.dart';
+import 'package:palvo/features/members/models/space_member.dart';
 import 'package:palvo/features/profile/models/space.dart';
+import 'package:palvo/features/profile/models/space_invite.dart';
 
 /// Contract for the signed-in user's spaces. Screens depend only on this, so
 /// the mock and real (dio) implementations can be swapped freely.
@@ -6,4 +11,66 @@ import 'package:palvo/features/profile/models/space.dart';
 /// Implementations throw [SpacesException] for expected failures.
 abstract class SpacesRepository {
   Future<List<Space>> getMySpaces();
+
+  /// Creates a space owned by the current user. [type] is `organization` or
+  /// `community`.
+  Future<Space> createSpace({
+    required String name,
+    required String type,
+    String? allowedEmailDomain,
+  });
+
+  /// Looks up an invite code (without dashes) before joining.
+  Future<SpaceInvite> lookupInvite(String code);
+
+  /// Asks to join with [code]. Returns the space with a pending status until
+  /// an admin verifies the user.
+  Future<Space> requestToJoin({required String code, String? note});
+
+  /// Verified members of [spaceId].
+  Future<List<SpaceMember>> getMembers(String spaceId);
+
+  /// Requests waiting for an admin of [spaceId] to verify them.
+  Future<List<JoinRequest>> getJoinRequests(String spaceId);
+
+  /// Verifies a request, returning the new member.
+  Future<SpaceMember> verifyRequest(String spaceId, String requestId);
+
+  Future<void> declineRequest(String spaceId, String requestId);
+
+  Future<SpaceMember> setMemberRole(
+    String spaceId,
+    String userId,
+    SpaceRole role,
+  );
+
+  /// Removes a member: signs them out and takes them out of private channels
+  /// and DMs. Their messages stay.
+  Future<void> removeMember(String spaceId, String userId);
+
+  /// Invite codes of [spaceId], newest first.
+  Future<List<InviteCode>> getInvites(String spaceId);
+
+  /// Creates a single-use code. The result carries the full [InviteCode.code].
+  Future<InviteCode> createInvite(
+    String spaceId, {
+    required String label,
+    required Duration expiresIn,
+  });
+
+  Future<InviteCode> revokeInvite(String spaceId, String inviteId);
+
+  /// Channels of [spaceId] the current user can see.
+  Future<List<Channel>> getChannels(String spaceId);
+
+  /// Creates a channel; [name] is the slug. For a private channel,
+  /// [memberIds] is everyone who can see it and must include the creator;
+  /// public channels pass an empty list.
+  Future<Channel> createChannel(
+    String spaceId, {
+    required String name,
+    required bool isPrivate,
+    required bool adminsOnlyPost,
+    List<String> memberIds = const [],
+  });
 }

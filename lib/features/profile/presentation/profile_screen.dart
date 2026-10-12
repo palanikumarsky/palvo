@@ -2,14 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:palvo/core/theme/app_colors.dart';
 import 'package:palvo/core/constants/app_constants.dart';
-import 'package:palvo/core/theme/app_text_styles.dart';
 import 'package:palvo/features/auth/bloc/auth_bloc.dart';
 import 'package:palvo/features/auth/presentation/signin_screen.dart';
-import 'package:palvo/features/profile/data/spaces_repository.dart';
-import 'package:palvo/features/profile/models/space.dart';
 import 'package:palvo/features/profile/widgets/profile_header.dart';
 import 'package:palvo/features/profile/widgets/profile_section.dart';
-import 'package:palvo/features/profile/widgets/space_tile.dart';
 import 'package:palvo/features/profile/widgets/theme_selector.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -22,13 +18,6 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   // TODO: lift into an app-wide theme controller so it actually changes the theme.
   ThemeMode _themeMode = ThemeMode.system;
-  late final Future<List<Space>> _spaces;
-
-  @override
-  void initState() {
-    super.initState();
-    _spaces = context.read<SpacesRepository>().getMySpaces();
-  }
 
   void _onAuthStateChanged(BuildContext context, AuthState state) {
     if (state is AuthUnauthenticated) {
@@ -39,37 +28,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  List<Widget> _buildSpaces(AsyncSnapshot<List<Space>> snapshot) {
-    if (snapshot.connectionState != ConnectionState.done) {
-      return const [
-        Padding(
-          padding: EdgeInsets.all(20),
-          child: Center(child: CircularProgressIndicator()),
-        ),
-      ];
-    }
-
-    final spaces = snapshot.data ?? const [];
-    final message = snapshot.hasError
-        ? snapshot.error.toString()
-        : spaces.isEmpty
-        ? AppConstants.noSpaces
-        : null;
-    if (message != null) {
-      return [
-        Padding(
-          padding: const EdgeInsets.all(20),
-          child: Text(
-            message,
-            style: const TextStyle(color: Color(0xFF64748B)),
-          ),
-        ),
-      ];
-    }
-
-    return [for (final space in spaces) SpaceTile(space: space, onTap: () {})];
-  }
-
   @override
   Widget build(BuildContext context) {
     final authState = context.watch<AuthBloc>().state;
@@ -78,20 +36,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return BlocListener<AuthBloc, AuthState>(
       listener: _onAuthStateChanged,
       child: Scaffold(
-        backgroundColor: AppColors.lightWhite,
+        backgroundColor: AppColors.background,
         appBar: AppBar(
-          backgroundColor: AppColors.lightWhite,
+          backgroundColor: AppColors.background,
           scrolledUnderElevation: 0,
           centerTitle: false,
-          toolbarHeight: 72,
-          title: Text(AppConstants.you, style: TextStyles.blackBold32),
+          toolbarHeight: 80,
+          title: const Text(
+            AppConstants.you,
+            style: TextStyle(
+              fontSize: 36,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFF111729),
+            ),
+          ),
         ),
         body: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ProfileHeader(name: user?.name ?? '', email: user?.email ?? ''),
+              ProfileHeader(
+                name: user?.name ?? '',
+                email: user?.email ?? '',
+                avatarSize: 64,
+              ),
               const SizedBox(height: 16),
               ProfileSection(
                 title: AppConstants.appearance,
@@ -101,14 +70,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     onChanged: (mode) => setState(() => _themeMode = mode),
                   ),
                 ],
-              ),
-              const SizedBox(height: 24),
-              FutureBuilder<List<Space>>(
-                future: _spaces,
-                builder: (context, snapshot) => ProfileSection(
-                  title: AppConstants.mySpaces,
-                  children: _buildSpaces(snapshot),
-                ),
               ),
               const SizedBox(height: 24),
               ProfileSection(

@@ -2,8 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:palvo/core/constants/app_constants.dart';
 import 'package:palvo/core/theme/app_colors.dart';
-import 'package:palvo/features/auth/bloc/auth_bloc.dart';
+import 'package:palvo/features/auth/bloc/current_user.dart';
+import 'package:palvo/features/channel/presentation/chat_screen.dart';
+import 'package:palvo/features/dms/bloc/direct_messages_cubit.dart';
+import 'package:palvo/features/dms/presentation/new_message_screen.dart';
 import 'package:palvo/features/home/models/channel.dart';
+import 'package:palvo/features/home/models/direct_message.dart';
 import 'package:palvo/features/home/presentation/join_space_screen.dart';
 import 'package:palvo/features/home/presentation/new_channel_screen.dart';
 import 'package:palvo/features/home/presentation/new_space_screen.dart';
@@ -118,10 +122,7 @@ class _HomeScreenState extends State<HomeScreen> {
         .catchError((_) => <JoinRequest>[]);
   }
 
-  String? get _currentUserId {
-    final auth = context.read<AuthBloc>().state;
-    return auth is AuthAuthenticated ? auth.user.id : null;
-  }
+  String? get _currentUserId => currentUserIdOf(context);
 
   Future<List<Channel>> _channelsFor(Space space) => _channels[space.id] ??=
       context.read<SpacesRepository>().getChannels(space.id);
@@ -140,6 +141,35 @@ class _HomeScreenState extends State<HomeScreen> {
         space,
       ).then((channels) => [...channels, channel]);
     });
+  }
+
+  Future<void> _openChannel(Space space, Channel channel) async {
+    await Navigator.of(
+      context,
+    ).push(_route<void>(ChatScreen.channel(space: space, channel: channel)));
+    if (!mounted) return;
+    // Opening it marked it read; reload so the unread badge clears.
+    setState(() {
+      _channels.remove(space.id);
+    });
+  }
+
+  void _openDirectMessage(Space space, DirectMessage conversation) {
+    // Read state comes back through the shared conversations list.
+    Navigator.of(context).push(
+      _route<void>(
+        ChatScreen.directMessage(space: space, conversation: conversation),
+      ),
+    );
+  }
+
+  void _newDirectMessage(Space space) {
+    Navigator.of(context).push(
+      _route<void>(
+        NewMessageScreen(spaces: [space], currentUserId: _currentUserId),
+        dialog: true,
+      ),
+    );
   }
 
   Future<void> _openMembers(Space space) async {
@@ -182,8 +212,6 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildBody(Space space, List<Space> allSpaces) {
-    final directMessages = mockDirectMessages();
-
     return Column(
       children: [
         FutureBuilder<List<JoinRequest>>(
@@ -214,18 +242,43 @@ class _HomeScreenState extends State<HomeScreen> {
                       )
                     else
                       for (final channel in snapshot.data!)
-                        ChannelTile(channel: channel, onTap: () {}),
+                        ChannelTile(
+                          channel: channel,
+                          onTap: () => _openChannel(space, channel),
+                        ),
                   ],
                 ),
               ),
               const SizedBox(height: 28),
-              ProfileSection(
-                title: AppConstants.directMessages,
-                action: _newButton(() {}),
-                children: [
-                  for (final dm in directMessages)
-                    DirectMessageTile(message: dm, onTap: () {}),
-                ],
+              BlocBuilder<DirectMessagesCubit, DirectMessagesState>(
+                builder: (context, state) {
+                  final dms =
+                      state.conversations
+                          ?.where((dm) => dm.spaceId == space.id)
+                          .toList()
+                        ?..sort(DirectMessage.byRecent);
+                  return ProfileSection(
+                    title: AppConstants.directMessages,
+                    action: _newButton(() => _newDirectMessage(space)),
+                    children: [
+                      if (dms == null && state.error != null)
+                        _message(state.error!)
+                      else if (dms == null)
+                        const Padding(
+                          padding: EdgeInsets.all(20),
+                          child: Center(child: CircularProgressIndicator()),
+                        )
+                      else if (dms.isEmpty)
+                        _message(AppConstants.noConversations)
+                      else
+                        for (final dm in dms)
+                          DirectMessageTile(
+                            message: dm,
+                            onTap: () => _openDirectMessage(space, dm),
+                          ),
+                    ],
+                  );
+                },
               ),
             ],
           ),

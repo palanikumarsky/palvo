@@ -1,0 +1,452 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:palvo/core/constants/app_constants.dart';
+import 'package:palvo/core/theme/app_colors.dart';
+import 'package:palvo/core/utils/time_ago.dart';
+import 'package:palvo/features/auth/bloc/current_user.dart';
+import 'package:palvo/features/channel/models/channel_message.dart';
+import 'package:palvo/features/channel/widgets/message_composer.dart';
+import 'package:palvo/features/channel/widgets/message_dividers.dart';
+import 'package:palvo/features/channel/widgets/message_tile.dart';
+import 'package:palvo/features/channel/widgets/typing_indicator.dart';
+import 'package:palvo/features/dms/bloc/direct_messages_cubit.dart';
+import 'package:palvo/features/home/models/channel.dart';
+import 'package:palvo/features/home/models/direct_message.dart';
+import 'package:palvo/features/profile/data/spaces_repository.dart';
+import 'package:palvo/features/profile/models/space.dart';
+
+/// A conversation, channel or DM: history (paged as you scroll up), unread
+/// marker, typing indicator and composer.
+class ChatScreen extends StatefulWidget {
+  final Space space;
+  final String conversationId;
+  final String title;
+
+  /// Shown before [title]: a lock for private channels, an avatar for DMs.
+  final Widget? titleLeading;
+  final String subtitle;
+  final String composerHint;
+
+  /// When false, [readOnlyNote] replaces the composer.
+  final bool canPost;
+  final String? readOnlyNote;
+
+  /// Shown above the oldest message, or alone when there are none.
+  final String startOfHistory;
+  final bool isDirectMessage;
+
+  const ChatScreen({
+    super.key,
+    required this.space,
+    required this.conversationId,
+    required this.title,
+    this.titleLeading,
+    required this.subtitle,
+    required this.composerHint,
+    this.canPost = true,
+    this.readOnlyNote,
+    required this.startOfHistory,
+    this.isDirectMessage = false,
+  });
+
+  factory ChatScreen.channel({
+    Key? key,
+    required Space space,
+    required Channel channel,
+  }) {
+    final canManage =
+        space.role == SpaceRole.owner || space.role == SpaceRole.admin;
+    final kind = channel.isPrivate
+        ? AppConstants.privateChannel
+        : channel.adminsOnlyPost
+        ? AppConstants.announcementChannel
+        : AppConstants.publicChannel;
+    return ChatScreen(
+      key: key,
+      space: space,
+      conversationId: channel.id,
+      title: channel.isPrivate ? channel.name : '# ${channel.name}',
+      titleLeading: channel.isPrivate
+          ? const Icon(Icons.lock_outline, size: 20, color: Color(0xFF111729))
+          : null,
+      subtitle: '${space.name} · $kind',
+      composerHint: 'Message #${channel.name}',
+      canPost: !channel.adminsOnlyPost || canManage,
+      readOnlyNote: '${AppConstants.onlyAdminsCanPostIn} #${channel.name}.',
+      startOfHistory: 'This is the start of #${channel.name}.',
+    );
+  }
+
+  factory ChatScreen.directMessage({
+    Key? key,
+    required Space space,
+    required DirectMessage conversation,
+  }) {
+    return ChatScreen(
+      key: key,
+      space: space,
+      conversationId: conversation.id,
+      title: conversation.name,
+      titleLeading: CircleAvatar(
+        radius: 14,
+        backgroundColor: conversation.color,
+        child: Text(
+          conversation.initial,
+          style: const TextStyle(
+            color: AppColors.white,
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+      subtitle: '${space.name} · ${AppConstants.directMessage}',
+      composerHint: 'Message ${conversation.name}',
+      startOfHistory:
+          'This is the start of your conversation with ${conversation.name}.',
+      isDirectMessage: true,
+    );
+  }
+
+  @override
+  State<ChatScreen> createState() => _ChatScreenState();
+}
+
+class _ChatScreenState extends State<ChatScreen> {
+  static const _text = Color(0xFF111729);
+  static const _muted = Color(0xFF64748B);
+
+  /// Start loading older messages this close to the top.
+  static const _loadOlderThreshold = 300.0;
+
+  final _scrollController = ScrollController();
+  final _composerController = TextEditingController();
+
+  /// Oldest first.
+  final List<ChannelMessage> _messages = [];
+  DateTime? _lastReadAt;
+  bool _hasMore = false;
+  bool _loading = true;
+  bool _loadingOlder = false;
+  String? _error;
+  List<String> _typing = const [];
+  StreamSubscription<List<String>>? _typingSub;
+
+  SpacesRepository get _repository => context.read<SpacesRepository>();
+  String get _id => widget.conversationId;
+
+  /// The signed-in user; their own messages are never "new" to them.
+  String? _myId;
+
+  /// DM previews and unread counts changed; refresh the shared list.
+  void _refreshConversations() {
+    if (!widget.isDirectMessage) return;
+    try {
+      context.read<DirectMessagesCubit>().load();
+    } on ProviderNotFoundException {
+      // Opened on its own (e.g. in a test); nothing to refresh.
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _myId = currentUserIdOf(context);
+    _scrollController.addListener(_onScroll);
+    _loadLatest();
+    _typingSub = _repository
+        .typingIn(widget.space.id, _id)
+        .listen((names) => setState(() => _typing = names));
+  }
+
+  @override
+  void dispose() {
+    _typingSub?.cancel();
+    _scrollController.dispose();
+    _composerController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadLatest() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final page = await _repository.getMessages(widget.space.id, _id);
+      if (!mounted) return;
+      setState(() {
+        _messages
+          ..clear()
+          ..addAll(page.messages);
+        _hasMore = page.hasMore;
+        // Remember the old read position for the "New" line, then mark
+        // everything read.
+        _lastReadAt = page.lastReadAt;
+        _loading = false;
+      });
+      unawaited(
+        _repository
+            .markRead(widget.space.id, _id)
+            .then((_) => _refreshConversations())
+            .catchError((_) {}),
+      );
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = e.toString();
+          _loading = false;
+        });
+      }
+    }
+  }
+
+  void _onScroll() {
+    // The list is reversed, so the top of the history is maxScrollExtent.
+    final position = _scrollController.position;
+    if (position.pixels >= position.maxScrollExtent - _loadOlderThreshold) {
+      _loadOlder();
+    }
+  }
+
+  Future<void> _loadOlder() async {
+    if (_loadingOlder || !_hasMore || _messages.isEmpty) return;
+    setState(() => _loadingOlder = true);
+    try {
+      final page = await _repository.getMessages(
+        widget.space.id,
+        _id,
+        before: _messages.first.id,
+      );
+      if (!mounted) return;
+      setState(() {
+        _messages.insertAll(0, page.messages);
+        _hasMore = page.hasMore;
+      });
+    } catch (_) {
+      // Leave hasMore as is; scrolling up again retries.
+    } finally {
+      if (mounted) setState(() => _loadingOlder = false);
+    }
+  }
+
+  Future<void> _send() async {
+    final text = _composerController.text.trim();
+    if (text.isEmpty) return;
+
+    // Show it straight away; swap in the server's copy when it lands.
+    final pending = ChannelMessage(
+      id: 'pending-${DateTime.now().microsecondsSinceEpoch}',
+      authorId: '',
+      authorName: AppConstants.you,
+      text: text,
+      sentAt: DateTime.now(),
+      pending: true,
+    );
+    setState(() => _messages.add(pending));
+    _composerController.clear();
+    if (_scrollController.hasClients) _scrollController.jumpTo(0);
+
+    try {
+      final sent = await _repository.sendMessage(widget.space.id, _id, text);
+      if (!mounted) return;
+      setState(() {
+        final index = _messages.indexOf(pending);
+        if (index != -1) _messages[index] = sent;
+      });
+      _refreshConversations();
+    } catch (e) {
+      if (!mounted) return;
+      // Put the text back so nothing is lost.
+      setState(() => _messages.remove(pending));
+      if (_composerController.text.isEmpty) _composerController.text = text;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
+
+  /// Rows oldest first: day dividers, the "New" line, and messages.
+  List<Widget> _rows() {
+    final rows = <Widget>[];
+    var shownNew = false;
+    for (var i = 0; i < _messages.length; i++) {
+      final message = _messages[i];
+      final previous = i == 0 ? null : _messages[i - 1];
+      if (previous == null || !isSameDay(previous.sentAt, message.sentAt)) {
+        rows.add(DayDivider(label: dayLabel(message.sentAt)));
+      }
+      final lastRead = _lastReadAt;
+      // The line goes above the first unread message from someone else.
+      if (!shownNew &&
+          !message.pending &&
+          message.authorId != _myId &&
+          lastRead != null &&
+          message.sentAt.isAfter(lastRead)) {
+        rows.add(const NewMessagesDivider());
+        shownNew = true;
+      }
+      rows.add(
+        MessageTile(
+          key: ValueKey(message.id),
+          message: message,
+          // TODO: open the thread.
+          onOpenThread: () {},
+        ),
+      );
+    }
+    return rows;
+  }
+
+  Widget _centered(Widget child) => Center(
+    child: Padding(padding: const EdgeInsets.all(24), child: child),
+  );
+
+  Widget _buildBody() {
+    if (_loading) return _centered(const CircularProgressIndicator());
+    if (_error != null) {
+      return _centered(
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              _error!,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: _muted),
+            ),
+            TextButton(onPressed: _loadLatest, child: const Text('Retry')),
+          ],
+        ),
+      );
+    }
+    if (_messages.isEmpty) {
+      return _centered(
+        Text(
+          widget.startOfHistory,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 16, color: _muted),
+        ),
+      );
+    }
+
+    final rows = _rows();
+    return ListView.builder(
+      controller: _scrollController,
+      // Newest at the bottom, and the list opens there.
+      reverse: true,
+      padding: const EdgeInsets.only(top: 12, bottom: 8),
+      itemCount: rows.length + 1,
+      itemBuilder: (context, index) {
+        if (index == rows.length) {
+          // Very top of the list.
+          return Padding(
+            padding: const EdgeInsets.all(16),
+            child: Center(
+              child: Text(
+                _hasMore ? AppConstants.loadingOlder : widget.startOfHistory,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 14, color: _muted),
+              ),
+            ),
+          );
+        }
+        return rows[rows.length - 1 - index];
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        backgroundColor: AppColors.white,
+        surfaceTintColor: AppColors.white,
+        scrolledUnderElevation: 0,
+        toolbarHeight: 72,
+        titleSpacing: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new, size: 20, color: _text),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                if (widget.titleLeading != null)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: widget.titleLeading,
+                  ),
+                Flexible(
+                  child: Text(
+                    widget.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: _text,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            Text(
+              widget.subtitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 14, color: _muted),
+            ),
+          ],
+        ),
+        actions: [
+          IconButton(
+            tooltip: AppConstants.channelInfo,
+            // TODO: open channel details.
+            onPressed: () {},
+            icon: const Icon(Icons.info_outline, color: _text),
+          ),
+          const SizedBox(width: 8),
+        ],
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(1),
+          child: Divider(height: 1, thickness: 1, color: Color(0xFFE5E7EB)),
+        ),
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: GestureDetector(
+              onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+              child: _buildBody(),
+            ),
+          ),
+          TypingIndicator(names: _typing),
+          if (widget.canPost)
+            MessageComposer(
+              controller: _composerController,
+              hint: widget.composerHint,
+              onSend: _send,
+            )
+          else
+            Container(
+              width: double.infinity,
+              color: AppColors.white,
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+              child: SafeArea(
+                top: false,
+                child: Text(
+                  widget.readOnlyNote ?? '',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 15, color: _muted),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}

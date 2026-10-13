@@ -1,4 +1,6 @@
+import 'package:palvo/features/channel/models/channel_message.dart';
 import 'package:palvo/features/home/models/channel.dart';
+import 'package:palvo/features/home/models/direct_message.dart';
 import 'package:palvo/features/members/models/invite_code.dart';
 import 'package:palvo/features/members/models/join_request.dart';
 import 'package:palvo/features/members/models/space_member.dart';
@@ -97,4 +99,36 @@ class DioSpacesRepository implements SpacesRepository {
     required bool adminsOnlyPost,
     List<String> memberIds = const [],
   }) => throw _channelsUnavailable;
+
+  @override
+  Future<List<DirectMessage>> getDirectMessages() =>
+      throw const SpacesException('Messages are not available yet');
+
+  @override
+  Future<DirectMessage> openDirectMessage(String spaceId, String userId) =>
+      throw const SpacesException('Messages are not available yet');
+
+  @override
+  Future<MessagePage> getMessages(
+    String spaceId,
+    String conversationId, {
+    String? before,
+    int limit = 30,
+  }) => throw _channelsUnavailable;
+
+  @override
+  Future<ChannelMessage> sendMessage(
+    String spaceId,
+    String conversationId,
+    String text,
+  ) => throw _channelsUnavailable;
+
+  @override
+  Future<void> markRead(String spaceId, String conversationId) =>
+      throw _channelsUnavailable;
+
+  // TODO: subscribe over the realtime connection.
+  @override
+  Stream<List<String>> typingIn(String spaceId, String conversationId) =>
+      const Stream.empty();
 }

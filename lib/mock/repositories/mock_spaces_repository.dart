@@ -3,13 +3,17 @@ import 'package:palvo/features/profile/data/spaces_repository.dart';
 import 'dart:math';
 
 import 'package:palvo/core/utils/slug.dart';
+import 'package:palvo/features/channel/models/channel_message.dart';
 import 'package:palvo/features/home/models/channel.dart';
+import 'package:palvo/features/home/models/direct_message.dart';
 import 'package:palvo/features/members/models/invite_code.dart';
 import 'package:palvo/features/members/models/join_request.dart';
 import 'package:palvo/features/members/models/space_member.dart';
 import 'package:palvo/features/profile/models/space.dart';
 import 'package:palvo/features/profile/models/space_invite.dart';
+import 'package:palvo/mock/fixtures/conversation_messages.dart';
 import 'package:palvo/mock/fixtures/channels.dart';
+import 'package:palvo/mock/fixtures/direct_messages.dart';
 import 'package:palvo/mock/fixtures/invites.dart';
 import 'package:palvo/mock/fixtures/members.dart';
 import 'package:palvo/mock/mock_config.dart';
@@ -268,5 +272,148 @@ class MockSpacesRepository implements SpacesRepository {
     );
     channels.add(channel);
     return channel;
+  }
+
+  // Seeded once so new conversations and read state stick for the session.
+  List<DirectMessage>? _dms;
+
+  List<DirectMessage> get _directMessages => _dms ??= mockDirectMessages();
+
+  @override
+  Future<List<DirectMessage>> getDirectMessages() async {
+    await Future.delayed(delay);
+
+    final error = scenario.directMessagesError;
+    if (error != null) throw SpacesException(error);
+    // Only conversations in spaces the user can open.
+    final spaceIds = {
+      for (final s in [...scenario.spaces(), ..._created])
+        if (s.status == SpaceStatus.verified) s.id,
+    };
+    return _directMessages
+        .where((dm) => spaceIds.contains(dm.spaceId))
+        .toList();
+  }
+
+  @override
+  Future<DirectMessage> openDirectMessage(String spaceId, String userId) async {
+    await Future.delayed(delay);
+
+    final error = scenario.directMessagesError;
+    if (error != null) throw SpacesException(error);
+
+    final existing = _directMessages
+        .where((dm) => dm.spaceId == spaceId && dm.userId == userId)
+        .firstOrNull;
+    if (existing != null) return existing;
+
+    final member = (await _membersOf(
+      spaceId,
+    )).firstWhere((m) => m.userId == userId);
+    final dm = DirectMessage(
+      id: 'mock-dm-${DateTime.now().microsecondsSinceEpoch}',
+      spaceId: spaceId,
+      userId: userId,
+      name: member.name,
+    );
+    _directMessages.add(dm);
+    return dm;
+  }
+
+  int _dmIndex(String conversationId) =>
+      _directMessages.indexWhere((dm) => dm.id == conversationId);
+
+  // Per-conversation history (oldest first) and last-read time, seeded on
+  // first access. Channels and DMs share these, keyed by id.
+  final Map<String, List<ChannelMessage>> _messages = {};
+  final Map<String, DateTime?> _lastRead = {};
+
+  List<ChannelMessage> _messagesOf(String conversationId) {
+    return _messages.putIfAbsent(conversationId, () {
+      final (messages, lastRead) = mockConversationMessages(conversationId);
+      _lastRead[conversationId] = lastRead;
+      return List.of(messages);
+    });
+  }
+
+  @override
+  Future<MessagePage> getMessages(
+    String spaceId,
+    String conversationId, {
+    String? before,
+    int limit = 30,
+  }) async {
+    // Older pages are slower, so the loading row is visible.
+    await Future.delayed(before == null ? delay : delay * 3);
+
+    final error = scenario.messagesError;
+    if (error != null) throw SpacesException(error);
+
+    final messages = _messagesOf(conversationId);
+    final end = before == null
+        ? messages.length
+        : messages.indexWhere((m) => m.id == before);
+    final start = (end - limit).clamp(0, end);
+    return MessagePage(
+      messages: messages.sublist(start, end),
+      hasMore: start > 0,
+      lastReadAt: _lastRead[conversationId],
+    );
+  }
+
+  @override
+  Future<ChannelMessage> sendMessage(
+    String spaceId,
+    String conversationId,
+    String text,
+  ) async {
+    await Future.delayed(delay);
+
+    final error = scenario.sendMessageError;
+    if (error != null) throw SpacesException(error);
+
+    final members = await _membersOf(spaceId);
+    final me = members.firstWhere((m) => m.userId == mockCurrentUserId);
+    final now = DateTime.now().toUtc();
+    final message = ChannelMessage(
+      id: 'mock-msg-${now.microsecondsSinceEpoch}',
+      authorId: me.userId,
+      authorName: me.name,
+      text: text,
+      sentAt: now,
+    );
+    _messagesOf(conversationId).add(message);
+    // Posting means you've read everything before it.
+    _lastRead[conversationId] = now;
+    final dm = _dmIndex(conversationId);
+    if (dm != -1) {
+      _directMessages[dm] = _directMessages[dm].copyWith(
+        lastMessage: text,
+        lastMessageAt: now,
+        lastMessageFromMe: true,
+        lastMessageDeleted: false,
+        unreadCount: 0,
+      );
+    }
+    return message;
+  }
+
+  @override
+  Future<void> markRead(String spaceId, String conversationId) async {
+    await Future.delayed(delay);
+    _lastRead[conversationId] = DateTime.now().toUtc();
+    final channels = _channelsOf(spaceId);
+    final index = channels.indexWhere((c) => c.id == conversationId);
+    if (index != -1) channels[index] = channels[index].copyWith(unreadCount: 0);
+    final dm = _dmIndex(conversationId);
+    if (dm != -1) {
+      _directMessages[dm] = _directMessages[dm].copyWith(unreadCount: 0);
+    }
+  }
+
+  @override
+  Stream<List<String>> typingIn(String spaceId, String conversationId) {
+    // Someone is always mid-sentence in night-shift.
+    return Stream.value(conversationId == 'c3' ? const ['Meena'] : const []);
   }
 }

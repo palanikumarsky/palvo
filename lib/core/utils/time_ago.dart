@@ -33,4 +33,34 @@ String durationLabel(Duration duration) {
 }
 
 /// Day and short month, e.g. "3 Oct".
-String shortDate(DateTime time) => '${time.day} ${_months[time.month - 1]}';
+String shortDate(DateTime time) {
+  final local = time.toLocal();
+  return '${local.day} ${_months[local.month - 1]}';
+}
+
+const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+/// 12-hour clock time, e.g. "8:02 AM".
+String clockTime(DateTime time) {
+  final local = time.toLocal();
+  final hour = local.hour % 12 == 0 ? 12 : local.hour % 12;
+  final minute = local.minute.toString().padLeft(2, '0');
+  return '$hour:$minute ${local.hour < 12 ? 'AM' : 'PM'}';
+}
+
+/// "Today", "Yesterday", or e.g. "Mon, 6 Oct".
+String dayLabel(DateTime time, {DateTime? now}) {
+  final local = time.toLocal();
+  now ??= DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  final day = DateTime(local.year, local.month, local.day);
+  final daysAgo = today.difference(day).inDays;
+  if (daysAgo == 0) return 'Today';
+  if (daysAgo == 1) return 'Yesterday';
+  return '${_weekdays[local.weekday - 1]}, ${shortDate(local)}';
+}
+
+bool isSameDay(DateTime a, DateTime b) {
+  final x = a.toLocal(), y = b.toLocal();
+  return x.year == y.year && x.month == y.month && x.day == y.day;
+}

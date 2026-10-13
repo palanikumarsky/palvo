@@ -18,6 +18,9 @@ class MockScenario {
   final String? inviteError;
   final String? membersError;
   final String? createChannelError;
+  final String? directMessagesError;
+  final String? messagesError;
+  final String? sendMessageError;
 
   const MockScenario({
     required this.name,
@@ -29,6 +32,9 @@ class MockScenario {
     this.inviteError,
     this.membersError,
     this.createChannelError,
+    this.directMessagesError,
+    this.messagesError,
+    this.sendMessageError,
   });
 }
 

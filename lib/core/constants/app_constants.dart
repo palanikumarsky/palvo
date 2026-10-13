@@ -140,6 +140,46 @@ class AppConstants {
   static const String searchMembers = "Search members";
   static const String noMatchingMembers = "No matching members";
 
+  // Messages
+  static const String messages = "Messages";
+  static const String filterConversations = "Filter conversations";
+  static const String newMessage = "New message";
+  static const String messageDeleted = "Message deleted";
+  static const String noMessagesYet = "No messages yet";
+  static const String noConversations = "No conversations yet";
+  static const String noMatchingConversations = "No conversations match";
+  static const String space = "Space";
+  static const String noOneToMessage = "No one else is in this space yet";
+
+  // Channel
+  static const String publicChannel = "public channel";
+  static const String directMessage = "direct message";
+  static const String privateChannel = "private channel";
+  static const String announcementChannel = "announcements";
+  static const String loadingOlder = "Loading older messages…";
+  static const String newMessages = "New";
+  static const String edited = "(edited)";
+  static const String messageWasDeleted = "This message was deleted.";
+  static const String sending = "Sending…";
+  static const String replies = "replies";
+  static const String reply = "reply";
+  static const String last = "Last";
+  static const String channelInfo = "Channel info";
+  static const String send = "Send";
+  static const String onlyAdminsCanPostIn = "Only admins can post in";
+
+  // Threads
+  static const String comingSoon = "Coming soon";
+  static const String threadsComingTitle = "Threads are on the way";
+  static const String threadsComingBody =
+      "We're still building this. Soon you'll be able to follow replies here without scrolling through every channel.";
+  static const String threadsPointReplies =
+      "Every thread you've started or replied to, in one place";
+  static const String threadsPointFollow =
+      "Follow a thread to hear about new replies";
+  static const String threadsPointUnread =
+      "Unread replies show first, so nothing gets missed";
+
   // Actions
   static const String signIn = "Sign In";
   static const String signUp = "Sign Up";

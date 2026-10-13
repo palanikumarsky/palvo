@@ -41,6 +41,15 @@ class Channel extends Equatable {
     );
   }
 
+  Channel copyWith({int? unreadCount}) => Channel(
+    id: id,
+    name: name,
+    isPrivate: isPrivate,
+    adminsOnlyPost: adminsOnlyPost,
+    memberIds: memberIds,
+    unreadCount: unreadCount ?? this.unreadCount,
+  );
+
   /// Whether [userId] can see and open this channel.
   bool isVisibleTo(String? userId) =>
       !isPrivate || (userId != null && memberIds.contains(userId));

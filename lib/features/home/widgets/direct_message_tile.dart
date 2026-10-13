@@ -15,6 +15,7 @@ class DirectMessageTile extends StatelessWidget {
 
   /// Time today, weekday within the last week, otherwise day and month.
   static String formatTime(DateTime time, {DateTime? now}) {
+    time = time.toLocal(); // API times are UTC
     now ??= DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final day = DateTime(time.year, time.month, time.day);
@@ -30,9 +31,16 @@ class DirectMessageTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final unread = message.unreadCount > 0;
-    final preview = message.lastMessageFromMe
-        ? '${AppConstants.you}: ${message.lastMessage}'
-        : message.lastMessage;
+    final sentAt = message.lastMessageAt;
+    final deleted = message.lastMessageDeleted;
+    final text = !message.hasMessages
+        ? AppConstants.noMessagesYet
+        : deleted
+        ? AppConstants.messageDeleted
+        : message.lastMessage ?? '';
+    final preview = message.lastMessageFromMe && message.hasMessages
+        ? '${AppConstants.you}: $text'
+        : text;
 
     return InkWell(
       onTap: onTap,
@@ -72,9 +80,13 @@ class DirectMessageTile extends StatelessWidget {
                     preview,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
-                      color: Color(0xFF475569),
+                      fontStyle: deleted ? FontStyle.italic : null,
+                      // Unread previews read darker, like the name.
+                      color: unread
+                          ? const Color(0xFF111729)
+                          : const Color(0xFF475569),
                     ),
                   ),
                 ],
@@ -84,13 +96,17 @@ class DirectMessageTile extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text(
-                  formatTime(message.lastMessageAt),
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: Color(0xFF64748B),
+                if (sentAt != null)
+                  Text(
+                    formatTime(sentAt),
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: unread ? FontWeight.w700 : FontWeight.w400,
+                      color: unread
+                          ? AppColors.primary
+                          : const Color(0xFF64748B),
+                    ),
                   ),
-                ),
                 const SizedBox(height: 6),
                 if (unread)
                   UnreadBadge(count: message.unreadCount)

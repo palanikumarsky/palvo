@@ -1,4 +1,6 @@
+import 'package:palvo/features/channel/models/channel_message.dart';
 import 'package:palvo/features/home/models/channel.dart';
+import 'package:palvo/features/home/models/direct_message.dart';
 import 'package:palvo/features/members/models/invite_code.dart';
 import 'package:palvo/features/members/models/join_request.dart';
 import 'package:palvo/features/members/models/space_member.dart';
@@ -73,4 +75,34 @@ abstract class SpacesRepository {
     required bool adminsOnlyPost,
     List<String> memberIds = const [],
   });
+
+  /// The user's conversations across all their spaces.
+  Future<List<DirectMessage>> getDirectMessages();
+
+  /// The conversation with [userId] in [spaceId], started if there isn't
+  /// one yet.
+  Future<DirectMessage> openDirectMessage(String spaceId, String userId);
+
+  // The calls below take a conversation id: a channel's or a DM's.
+
+  /// A page of [conversationId]'s history. Without [before] it's the latest
+  /// messages; pass the oldest loaded message id to page further back.
+  Future<MessagePage> getMessages(
+    String spaceId,
+    String conversationId, {
+    String? before,
+    int limit = 30,
+  });
+
+  Future<ChannelMessage> sendMessage(
+    String spaceId,
+    String conversationId,
+    String text,
+  );
+
+  /// Marks everything in [conversationId] as read.
+  Future<void> markRead(String spaceId, String conversationId);
+
+  /// Names of people currently typing in [conversationId].
+  Stream<List<String>> typingIn(String spaceId, String conversationId);
 }

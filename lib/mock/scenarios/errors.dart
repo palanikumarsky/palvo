@@ -13,4 +13,7 @@ const errors = MockScenario(
   inviteError: 'This invite code has expired',
   membersError: "Couldn't load members",
   createChannelError: "Couldn't create the channel",
+  directMessagesError: "Couldn't load your messages",
+  messagesError: "Couldn't load messages",
+  sendMessageError: "Message not sent. Check your connection.",
 );

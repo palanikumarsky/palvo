@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:palvo/core/theme/app_palette.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:palvo/core/constants/app_constants.dart';
-import 'package:palvo/core/theme/app_colors.dart';
 import 'package:palvo/core/utils/validators.dart';
 import 'package:palvo/core/widgets/custom_button.dart';
 import 'package:palvo/core/widgets/field_styles.dart';
@@ -32,9 +32,6 @@ class NewSpaceScreen extends StatefulWidget {
 }
 
 class _NewSpaceScreenState extends State<NewSpaceScreen> {
-  static const _text = Color(0xFF111729);
-  static const _muted = Color(0xFF64748B);
-
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _domainController = TextEditingController();
@@ -78,28 +75,32 @@ class _NewSpaceScreenState extends State<NewSpaceScreen> {
     final isOrganization = _type == _SpaceType.organization;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.palette.background,
       appBar: AppBar(
-        backgroundColor: AppColors.white,
-        surfaceTintColor: AppColors.white,
+        backgroundColor: context.palette.surface,
+        surfaceTintColor: context.palette.surface,
         scrolledUnderElevation: 0,
         toolbarHeight: 72,
         titleSpacing: 0,
         leading: IconButton(
-          icon: const Icon(Icons.close, color: _text),
+          icon: Icon(Icons.close, color: context.palette.textPrimary),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: const Text(
+        title: Text(
           AppConstants.newSpace,
           style: TextStyle(
             fontSize: 22,
             fontWeight: FontWeight.w700,
-            color: _text,
+            color: context.palette.textPrimary,
           ),
         ),
-        bottom: const PreferredSize(
-          preferredSize: Size.fromHeight(1),
-          child: Divider(height: 1, thickness: 1, color: Color(0xFFE5E7EB)),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(
+            height: 1,
+            thickness: 1,
+            color: context.palette.border,
+          ),
         ),
       ),
       body: SafeArea(
@@ -120,10 +121,13 @@ class _NewSpaceScreenState extends State<NewSpaceScreen> {
                         textCapitalization: TextCapitalization.words,
                         textInputAction: TextInputAction.next,
                         validator: Validators.spaceName,
-                        style: const TextStyle(fontSize: 18, color: _text),
+                        style: TextStyle(
+                          fontSize: 18,
+                          color: context.palette.textPrimary,
+                        ),
                         onTapOutside: (_) =>
                             FocusManager.instance.primaryFocus?.unfocus(),
-                        decoration: filledInputDecoration(),
+                        decoration: filledInputDecoration(context),
                       ),
                       const SizedBox(height: 24),
                       const FieldLabel(AppConstants.spaceType),
@@ -156,24 +160,37 @@ class _NewSpaceScreenState extends State<NewSpaceScreen> {
                           autocorrect: false,
                           enableSuggestions: false,
                           validator: Validators.emailDomain,
-                          style: const TextStyle(fontSize: 18, color: _text),
+                          style: TextStyle(
+                            fontSize: 18,
+                            color: context.palette.textPrimary,
+                          ),
                           onTapOutside: (_) =>
                               FocusManager.instance.primaryFocus?.unfocus(),
                           decoration: filledInputDecoration(
+                            context,
                             hint: 'example.com',
-                            prefixIcon: const Padding(
-                              padding: EdgeInsets.only(left: 20, right: 8),
+                            prefixIcon: Padding(
+                              padding: const EdgeInsets.only(
+                                left: 20,
+                                right: 8,
+                              ),
                               child: Text(
                                 '@',
-                                style: TextStyle(fontSize: 18, color: _muted),
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  color: context.palette.textMuted,
+                                ),
                               ),
                             ),
                           ),
                         ),
                         const SizedBox(height: 10),
-                        const Text(
+                        Text(
                           AppConstants.workEmailDomainHelp,
-                          style: TextStyle(fontSize: 14, color: _muted),
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: context.palette.textMuted,
+                          ),
                         ),
                       ],
                       const SizedBox(height: 28),
@@ -213,12 +230,12 @@ class _TypeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? const Color(0xFFEEF0FC) : AppColors.white,
+      color: selected ? context.palette.primarySoft : context.palette.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: selected
-            ? const BorderSide(color: AppColors.primary, width: 2)
-            : const BorderSide(color: Color(0xFFE5E7EB)),
+            ? BorderSide(color: context.palette.primary, width: 2)
+            : BorderSide(color: context.palette.border),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -230,16 +247,19 @@ class _TypeCard extends StatelessWidget {
             children: [
               Text(
                 type.label,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF111729),
+                  color: context.palette.textPrimary,
                 ),
               ),
               const SizedBox(height: 6),
               Text(
                 type.hint,
-                style: const TextStyle(fontSize: 14, color: Color(0xFF64748B)),
+                style: TextStyle(
+                  fontSize: 14,
+                  color: context.palette.textMuted,
+                ),
               ),
             ],
           ),
@@ -260,29 +280,29 @@ class _InfoBox extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: const Color(0xFFECEEF4),
+        color: context.palette.surfaceMuted,
         borderRadius: BorderRadius.circular(16),
       ),
-      child: const Row(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.info_outline, size: 22, color: AppColors.primary),
-          SizedBox(width: 14),
+          Icon(Icons.info_outline, size: 22, color: context.palette.primary),
+          const SizedBox(width: 14),
           Expanded(
             child: Text.rich(
               TextSpan(
                 children: [
-                  TextSpan(text: "You'll be the owner. We'll create "),
+                  const TextSpan(text: "You'll be the owner. We'll create "),
                   TextSpan(text: '#general', style: bold),
-                  TextSpan(text: ' and '),
+                  const TextSpan(text: ' and '),
                   TextSpan(text: '#announcements', style: bold),
-                  TextSpan(text: ' (admins post, everyone reads).'),
+                  const TextSpan(text: ' (admins post, everyone reads).'),
                 ],
               ),
               style: TextStyle(
                 fontSize: 16,
                 height: 1.4,
-                color: Color(0xFF111729),
+                color: context.palette.textPrimary,
               ),
             ),
           ),

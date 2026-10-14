@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:palvo/core/theme/app_palette.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:palvo/core/constants/app_constants.dart';
-import 'package:palvo/core/theme/app_colors.dart';
 import 'package:palvo/core/utils/time_ago.dart';
 import 'package:palvo/features/members/models/invite_code.dart';
 import 'package:palvo/features/members/widgets/new_invite_sheet.dart';
@@ -28,9 +28,6 @@ class InvitesScreen extends StatefulWidget {
 }
 
 class _InvitesScreenState extends State<InvitesScreen> {
-  static const _text = Color(0xFF111729);
-  static const _muted = Color(0xFF64748B);
-
   List<InviteCode>? _invites;
   String? _loadError;
 
@@ -76,7 +73,9 @@ class _InvitesScreenState extends State<InvitesScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+            style: TextButton.styleFrom(
+              foregroundColor: context.palette.danger,
+            ),
             child: const Text(AppConstants.revoke),
           ),
         ],
@@ -109,7 +108,7 @@ class _InvitesScreenState extends State<InvitesScreen> {
         child: Text(
           text,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 15, color: _muted),
+          style: TextStyle(fontSize: 15, color: context.palette.textMuted),
         ),
       ),
     );
@@ -155,33 +154,37 @@ class _InvitesScreenState extends State<InvitesScreen> {
     final invites = _invites;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.palette.background,
       appBar: AppBar(
-        backgroundColor: AppColors.white,
-        surfaceTintColor: AppColors.white,
+        backgroundColor: context.palette.surface,
+        surfaceTintColor: context.palette.surface,
         scrolledUnderElevation: 0,
         toolbarHeight: 80,
         titleSpacing: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, size: 20, color: _text),
+          icon: Icon(
+            Icons.arrow_back_ios_new,
+            size: 20,
+            color: context.palette.textPrimary,
+          ),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               AppConstants.invites,
               style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w700,
-                color: _text,
+                color: context.palette.textPrimary,
               ),
             ),
             Text(
               '${widget.space.name} · ${AppConstants.singleUseCodes}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 15, color: _muted),
+              style: TextStyle(fontSize: 15, color: context.palette.textMuted),
             ),
           ],
         ),
@@ -191,7 +194,7 @@ class _InvitesScreenState extends State<InvitesScreen> {
             child: FilledButton.icon(
               onPressed: _newCode,
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.primary,
+                backgroundColor: context.palette.primary,
                 minimumSize: const Size(0, 48),
                 padding: const EdgeInsets.symmetric(horizontal: 18),
                 shape: RoundedRectangleBorder(
@@ -207,9 +210,13 @@ class _InvitesScreenState extends State<InvitesScreen> {
             ),
           ),
         ],
-        bottom: const PreferredSize(
-          preferredSize: Size.fromHeight(1),
-          child: Divider(height: 1, thickness: 1, color: Color(0xFFE5E7EB)),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(
+            height: 1,
+            thickness: 1,
+            color: context.palette.border,
+          ),
         ),
       ),
       body: ListView(
@@ -251,32 +258,33 @@ class _InviteTile extends StatelessWidget {
   }
 
   // (label, background, text color)
-  (String, Color, Color) get _chip => switch (invite.statusAt(now)) {
-    InviteStatus.active => (
-      AppConstants.unused,
-      const Color(0xFFDCFCE7),
-      const Color(0xFF2F7A57),
-    ),
-    InviteStatus.used => (
-      AppConstants.used,
-      const Color(0xFFEEF2FF),
-      const Color(0xFF4338CA),
-    ),
-    InviteStatus.revoked => (
-      AppConstants.revoked,
-      const Color(0xFFFEE2E2),
-      AppColors.danger,
-    ),
-    InviteStatus.expired || InviteStatus.unknown => (
-      AppConstants.expired,
-      const Color(0xFFF1F5F9),
-      const Color(0xFF475569),
-    ),
-  };
+  (String, Color, Color) _chip(BuildContext context) =>
+      switch (invite.statusAt(now)) {
+        InviteStatus.active => (
+          AppConstants.unused,
+          context.palette.successSoft,
+          context.palette.success,
+        ),
+        InviteStatus.used => (
+          AppConstants.used,
+          context.palette.primarySoft,
+          context.palette.onPrimarySoft,
+        ),
+        InviteStatus.revoked => (
+          AppConstants.revoked,
+          context.palette.dangerSoft,
+          context.palette.danger,
+        ),
+        InviteStatus.expired || InviteStatus.unknown => (
+          AppConstants.expired,
+          context.palette.surfaceMuted,
+          context.palette.textSecondary,
+        ),
+      };
 
   @override
   Widget build(BuildContext context) {
-    final (label, background, foreground) = _chip;
+    final (label, background, foreground) = _chip(context);
 
     return Padding(
       padding: EdgeInsets.fromLTRB(20, 14, onRevoke == null ? 20 : 8, 14),
@@ -290,10 +298,10 @@ class _InviteTile extends StatelessWidget {
                   invite.label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF111729),
+                    color: context.palette.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -301,9 +309,9 @@ class _InviteTile extends StatelessWidget {
                   _subtitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
-                    color: Color(0xFF64748B),
+                    color: context.palette.textMuted,
                   ),
                 ),
               ],
@@ -329,7 +337,7 @@ class _InviteTile extends StatelessWidget {
             TextButton(
               onPressed: onRevoke,
               style: TextButton.styleFrom(
-                foregroundColor: AppColors.danger,
+                foregroundColor: context.palette.danger,
                 textStyle: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,

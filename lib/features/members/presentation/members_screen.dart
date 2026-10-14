@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:palvo/core/theme/app_palette.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:palvo/core/constants/app_constants.dart';
-import 'package:palvo/core/theme/app_colors.dart';
 import 'package:palvo/features/members/models/join_request.dart';
 import 'package:palvo/features/members/models/space_member.dart';
 import 'package:palvo/features/members/widgets/join_request_card.dart';
@@ -32,9 +32,6 @@ class MembersScreen extends StatefulWidget {
 }
 
 class _MembersScreenState extends State<MembersScreen> {
-  static const _text = Color(0xFF111729);
-  static const _muted = Color(0xFF64748B);
-
   List<SpaceMember>? _members;
   List<JoinRequest>? _requests;
   String? _loadError;
@@ -65,7 +62,7 @@ class _MembersScreenState extends State<MembersScreen> {
       if (!mounted) return;
       setState(() {
         _members = results[0] as List<SpaceMember>;
-        _requests = _canManage ? results[1] as List<JoinRequest> : const [];
+        _requests = _canManage ? results[1] as List<JoinRequest> : [];
       });
     } catch (e) {
       if (mounted) setState(() => _loadError = e.toString());
@@ -95,7 +92,9 @@ class _MembersScreenState extends State<MembersScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+            style: TextButton.styleFrom(
+              foregroundColor: context.palette.danger,
+            ),
             child: Text(action),
           ),
         ],
@@ -181,7 +180,7 @@ class _MembersScreenState extends State<MembersScreen> {
 
   /// What the current user may do to [member].
   List<MemberAction> _actionsFor(SpaceMember member) {
-    if (member.userId == _myId) return const [];
+    if (member.userId == _myId) return [];
     final myRole = widget.space.role;
     return [
       MemberAction.message,
@@ -202,11 +201,11 @@ class _MembersScreenState extends State<MembersScreen> {
       padding: const EdgeInsets.only(left: 4, bottom: 8),
       child: Text(
         text.toUpperCase(),
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 13,
           fontWeight: FontWeight.w600,
           letterSpacing: 1,
-          color: _muted,
+          color: context.palette.textMuted,
         ),
       ),
     );
@@ -219,7 +218,7 @@ class _MembersScreenState extends State<MembersScreen> {
         child: Text(
           text,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 15, color: _muted),
+          style: TextStyle(fontSize: 15, color: context.palette.textMuted),
         ),
       ),
     );
@@ -280,11 +279,15 @@ class _MembersScreenState extends State<MembersScreen> {
         ),
       if (_canManage) ...[
         const SizedBox(height: 16),
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 4),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Text(
             AppConstants.removeMemberFooter,
-            style: TextStyle(fontSize: 14, height: 1.4, color: _muted),
+            style: TextStyle(
+              fontSize: 14,
+              height: 1.4,
+              color: context.palette.textMuted,
+            ),
           ),
         ),
       ],
@@ -301,33 +304,37 @@ class _MembersScreenState extends State<MembersScreen> {
         : '${widget.space.name} · ${members.length} ${AppConstants.verified}';
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.palette.background,
       appBar: AppBar(
-        backgroundColor: AppColors.white,
-        surfaceTintColor: AppColors.white,
+        backgroundColor: context.palette.surface,
+        surfaceTintColor: context.palette.surface,
         scrolledUnderElevation: 0,
         toolbarHeight: 80,
         titleSpacing: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, size: 20, color: _text),
+          icon: Icon(
+            Icons.arrow_back_ios_new,
+            size: 20,
+            color: context.palette.textPrimary,
+          ),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               AppConstants.members,
               style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w700,
-                color: _text,
+                color: context.palette.textPrimary,
               ),
             ),
             Text(
               subtitle,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 15, color: _muted),
+              style: TextStyle(fontSize: 15, color: context.palette.textMuted),
             ),
           ],
         ),
@@ -343,7 +350,7 @@ class _MembersScreenState extends State<MembersScreen> {
                   ),
                 ),
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.primary,
+                  backgroundColor: context.palette.primary,
                   minimumSize: const Size(0, 48),
                   padding: const EdgeInsets.symmetric(horizontal: 18),
                   shape: RoundedRectangleBorder(
@@ -359,9 +366,13 @@ class _MembersScreenState extends State<MembersScreen> {
               ),
             ),
         ],
-        bottom: const PreferredSize(
-          preferredSize: Size.fromHeight(1),
-          child: Divider(height: 1, thickness: 1, color: Color(0xFFE5E7EB)),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(
+            height: 1,
+            thickness: 1,
+            color: context.palette.border,
+          ),
         ),
       ),
       body: ListView(

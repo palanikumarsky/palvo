@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:palvo/core/theme/app_palette.dart';
 import 'package:palvo/core/constants/app_constants.dart';
 import 'package:palvo/core/theme/app_colors.dart';
 import 'package:palvo/features/members/models/space_member.dart';
@@ -55,21 +56,21 @@ class MemberTile extends StatelessWidget {
                 text: member.name,
                 children: [
                   if (isYou)
-                    const TextSpan(
+                    TextSpan(
                       text: ' ${AppConstants.youTag}',
                       style: TextStyle(
                         fontWeight: FontWeight.w400,
-                        color: Color(0xFF64748B),
+                        color: context.palette.textMuted,
                       ),
                     ),
                 ],
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF111729),
+                color: context.palette.textPrimary,
               ),
             ),
           ),
@@ -79,7 +80,7 @@ class MemberTile extends StatelessWidget {
           ],
           if (actions.isNotEmpty)
             PopupMenuButton<MemberAction>(
-              icon: const Icon(Icons.more_horiz, color: Color(0xFF111729)),
+              icon: Icon(Icons.more_horiz, color: context.palette.textPrimary),
               onSelected: onAction,
               itemBuilder: (_) => [
                 for (final action in actions)
@@ -88,7 +89,7 @@ class MemberTile extends StatelessWidget {
                     child: Text(
                       _label(action),
                       style: action == MemberAction.remove
-                          ? const TextStyle(color: AppColors.danger)
+                          ? TextStyle(color: context.palette.danger)
                           : null,
                     ),
                   ),

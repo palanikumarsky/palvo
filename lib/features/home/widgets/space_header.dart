@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:palvo/core/theme/app_palette.dart';
 import 'package:palvo/core/constants/app_constants.dart';
 import 'package:palvo/core/theme/app_colors.dart';
 import 'package:palvo/features/profile/models/space.dart';
@@ -32,9 +33,9 @@ class SpaceHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
-      decoration: const BoxDecoration(
-        color: AppColors.white,
-        border: Border(bottom: BorderSide(color: Color(0xFFE5E7EB))),
+      decoration: BoxDecoration(
+        color: context.palette.surface,
+        border: Border(bottom: BorderSide(color: context.palette.border)),
       ),
       child: Row(
         children: [
@@ -74,17 +75,17 @@ class SpaceHeader extends StatelessWidget {
                                 space.name,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 20,
                                   fontWeight: FontWeight.w700,
-                                  color: Color(0xFF111729),
+                                  color: context.palette.textPrimary,
                                 ),
                               ),
                             ),
                             const SizedBox(width: 4),
-                            const Icon(
+                            Icon(
                               Icons.keyboard_arrow_down,
-                              color: Color(0xFF475569),
+                              color: context.palette.textSecondary,
                             ),
                           ],
                         ),
@@ -92,9 +93,9 @@ class SpaceHeader extends StatelessWidget {
                           _subtitle,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 14,
-                            color: Color(0xFF64748B),
+                            color: context.palette.textMuted,
                           ),
                         ),
                       ],
@@ -109,8 +110,12 @@ class SpaceHeader extends StatelessWidget {
             icon: Badge(
               isLabelVisible: pendingMemberCount > 0,
               label: Text('$pendingMemberCount'),
-              backgroundColor: const Color(0xFFB45A1F),
-              child: const Icon(Icons.people_outline, color: Color(0xFF111729)),
+              backgroundColor: context.palette.badge,
+              textColor: Colors.white,
+              child: Icon(
+                Icons.people_outline,
+                color: context.palette.textPrimary,
+              ),
             ),
           ),
         ],

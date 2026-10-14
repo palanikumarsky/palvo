@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:palvo/core/theme/app_colors.dart';
+import 'package:palvo/core/theme/app_palette.dart';
 import 'package:palvo/core/constants/app_constants.dart';
 import 'package:palvo/core/theme/app_text_styles.dart';
 import 'package:palvo/core/utils/validators.dart';
@@ -69,8 +69,9 @@ class _SignInScreenState extends State<SignInScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Scaffold(
-      backgroundColor: AppColors.lightWhite,
+      backgroundColor: palette.authBackground,
       body: Center(
         child: SingleChildScrollView(
           child: Padding(
@@ -83,7 +84,7 @@ class _SignInScreenState extends State<SignInScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  AuthHeader(),
+                  const AuthHeader(),
                   const SizedBox(height: 20),
                   CustomTextFormField(
                     controller: emailController,
@@ -113,18 +114,20 @@ class _SignInScreenState extends State<SignInScreen> {
                   const SizedBox(height: 20),
                   Row(
                     children: [
-                      const Expanded(
-                        child: Divider(thickness: 1, color: AppColors.border),
+                      Expanded(
+                        child: Divider(thickness: 1, color: palette.divider),
                       ),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         child: Text(
                           AppConstants.newToPalvo,
-                          style: TextStyles.greyRegular16,
+                          style: TextStyles.greyRegular16.copyWith(
+                            color: palette.textMuted,
+                          ),
                         ),
                       ),
-                      const Expanded(
-                        child: Divider(thickness: 1, color: AppColors.border),
+                      Expanded(
+                        child: Divider(thickness: 1, color: palette.divider),
                       ),
                     ],
                   ),
@@ -134,7 +137,9 @@ class _SignInScreenState extends State<SignInScreen> {
                     onPressed: () {
                       Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (context) => SignupScreen()),
+                        MaterialPageRoute(
+                          builder: (context) => const SignupScreen(),
+                        ),
                       );
                     },
                   ),

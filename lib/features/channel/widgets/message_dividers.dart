@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:palvo/core/theme/app_palette.dart';
 import 'package:palvo/core/constants/app_constants.dart';
 
 /// Thin rule with a centered day label, e.g. "Today".
@@ -9,8 +10,8 @@ class DayDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const line = Expanded(
-      child: Divider(thickness: 1, color: Color(0xFFE2E8F0)),
+    final line = Expanded(
+      child: Divider(thickness: 1, color: context.palette.divider),
     );
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
@@ -21,10 +22,10 @@ class DayDivider extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
-                color: Color(0xFF475569),
+                color: context.palette.textSecondary,
               ),
             ),
           ),
@@ -39,27 +40,28 @@ class DayDivider extends StatelessWidget {
 class NewMessagesDivider extends StatelessWidget {
   const NewMessagesDivider({super.key});
 
-  static const _red = Color(0xFFD32F2F);
-
   @override
   Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.fromLTRB(16, 8, 16, 4),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
       child: Row(
         children: [
-          Expanded(child: Divider(thickness: 1, color: _red)),
+          Expanded(child: Divider(thickness: 1, color: context.palette.badge)),
           Padding(
-            padding: EdgeInsets.symmetric(horizontal: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Text(
               AppConstants.newMessages,
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
-                color: _red,
+                color: context.palette.badge,
               ),
             ),
           ),
-          SizedBox(width: 32, child: Divider(thickness: 1, color: _red)),
+          SizedBox(
+            width: 32,
+            child: Divider(thickness: 1, color: context.palette.badge),
+          ),
         ],
       ),
     );

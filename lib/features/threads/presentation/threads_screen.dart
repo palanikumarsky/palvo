@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:palvo/core/theme/app_palette.dart';
 import 'package:palvo/core/constants/app_constants.dart';
-import 'package:palvo/core/theme/app_colors.dart';
 
 /// Threads tab. The feature is still being built, so this explains what's
 /// coming instead of showing an empty list.
@@ -8,24 +8,21 @@ import 'package:palvo/core/theme/app_colors.dart';
 class ThreadsScreen extends StatelessWidget {
   const ThreadsScreen({super.key});
 
-  static const _text = Color(0xFF111729);
-  static const _muted = Color(0xFF64748B);
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.palette.background,
       appBar: AppBar(
-        backgroundColor: AppColors.background,
+        backgroundColor: context.palette.background,
         scrolledUnderElevation: 0,
         centerTitle: false,
         toolbarHeight: 80,
-        title: const Text(
+        title: Text(
           AppConstants.threads,
           style: TextStyle(
             fontSize: 36,
             fontWeight: FontWeight.w800,
-            color: _text,
+            color: context.palette.textPrimary,
           ),
         ),
       ),
@@ -38,14 +35,14 @@ class ThreadsScreen extends StatelessWidget {
               Container(
                 width: 96,
                 height: 96,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFEEF0FC),
+                decoration: BoxDecoration(
+                  color: context.palette.primarySoft,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.forum_outlined,
                   size: 44,
-                  color: AppColors.primary,
+                  color: context.palette.primary,
                 ),
               ),
               const SizedBox(height: 20),
@@ -55,41 +52,45 @@ class ThreadsScreen extends StatelessWidget {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFEF3C7),
+                  color: context.palette.warningSoft,
                   borderRadius: BorderRadius.circular(999),
                 ),
-                child: const Text(
+                child: Text(
                   AppConstants.comingSoon,
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF92400E),
+                    color: context.palette.warning,
                   ),
                 ),
               ),
               const SizedBox(height: 16),
-              const Text(
+              Text(
                 AppConstants.threadsComingTitle,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.w800,
-                  color: _text,
+                  color: context.palette.textPrimary,
                 ),
               ),
               const SizedBox(height: 10),
-              const Text(
+              Text(
                 AppConstants.threadsComingBody,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 16, height: 1.5, color: _muted),
+                style: TextStyle(
+                  fontSize: 16,
+                  height: 1.5,
+                  color: context.palette.textMuted,
+                ),
               ),
               const SizedBox(height: 28),
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: AppColors.white,
+                  color: context.palette.surface,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFE5E7EB)),
+                  border: Border.all(color: context.palette.border),
                 ),
                 child: const Column(
                   children: [
@@ -129,15 +130,15 @@ class _Point extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 22, color: AppColors.primary),
+        Icon(icon, size: 22, color: context.palette.primary),
         const SizedBox(width: 14),
         Expanded(
           child: Text(
             text,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 15,
               height: 1.4,
-              color: Color(0xFF111729),
+              color: context.palette.textPrimary,
             ),
           ),
         ),

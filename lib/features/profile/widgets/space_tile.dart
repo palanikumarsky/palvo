@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:palvo/core/theme/app_palette.dart';
 import 'package:palvo/core/constants/app_constants.dart';
 import 'package:palvo/core/theme/app_text_styles.dart';
 import 'package:palvo/features/profile/models/space.dart';
@@ -34,10 +35,10 @@ class SpaceTile extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyles.blackRegular16,
-                // style: const TextStyle(
+                // style: TextStyle(
                 //   fontSize: 17,
                 //   fontWeight: FontWeight.w500,
-                //   color: Color(0xFF111729),
+                //   color: context.palette.textPrimary,
                 // ),
               ),
             ),
@@ -58,32 +59,33 @@ class RoleChip extends StatelessWidget {
 
   // (label, background, text color). A pending membership shows as Pending
   // regardless of role.
-  (String, Color, Color) get _style => switch ((status, role)) {
-    (SpaceStatus.pending, _) => (
-      AppConstants.rolePending,
-      const Color(0xFFFEF3C7),
-      const Color(0xFF92400E),
-    ),
-    (_, SpaceRole.owner) => (
-      AppConstants.roleOwner,
-      const Color(0xFFEEF2FF),
-      const Color(0xFF4338CA),
-    ),
-    (_, SpaceRole.admin) => (
-      AppConstants.roleAdmin,
-      const Color(0xFFEEF2FF),
-      const Color(0xFF4338CA),
-    ),
-    (_, SpaceRole.member || SpaceRole.unknown) => (
-      AppConstants.roleMember,
-      const Color(0xFFF1F5F9),
-      const Color(0xFF475569),
-    ),
-  };
+  (String, Color, Color) _style(BuildContext context) =>
+      switch ((status, role)) {
+        (SpaceStatus.pending, _) => (
+          AppConstants.rolePending,
+          context.palette.warningSoft,
+          context.palette.warning,
+        ),
+        (_, SpaceRole.owner) => (
+          AppConstants.roleOwner,
+          context.palette.primarySoft,
+          context.palette.onPrimarySoft,
+        ),
+        (_, SpaceRole.admin) => (
+          AppConstants.roleAdmin,
+          context.palette.primarySoft,
+          context.palette.onPrimarySoft,
+        ),
+        (_, SpaceRole.member || SpaceRole.unknown) => (
+          AppConstants.roleMember,
+          context.palette.surfaceMuted,
+          context.palette.textSecondary,
+        ),
+      };
 
   @override
   Widget build(BuildContext context) {
-    final (label, background, foreground) = _style;
+    final (label, background, foreground) = _style(context);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),

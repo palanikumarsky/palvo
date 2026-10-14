@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:palvo/core/theme/app_palette.dart';
 import 'package:palvo/core/constants/app_constants.dart';
 import 'package:palvo/core/theme/app_colors.dart';
 import 'package:palvo/features/home/widgets/unread_badge.dart';
@@ -52,7 +53,7 @@ class SpaceSwitcherSheet extends StatelessWidget {
         margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
         decoration: BoxDecoration(
-          color: AppColors.white,
+          color: context.palette.surface,
           borderRadius: BorderRadius.circular(32),
         ),
         child: SingleChildScrollView(
@@ -65,7 +66,7 @@ class SpaceSwitcherSheet extends StatelessWidget {
                   width: 40,
                   height: 5,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFE2E8F0),
+                    color: context.palette.divider,
                     borderRadius: BorderRadius.circular(999),
                   ),
                 ),
@@ -74,19 +75,19 @@ class SpaceSwitcherSheet extends StatelessWidget {
               Row(
                 children: [
                   const SizedBox(width: 8),
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       AppConstants.switchSpace,
                       style: TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF111729),
+                        color: context.palette.textPrimary,
                       ),
                     ),
                   ),
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close, color: Color(0xFF111729)),
+                    icon: Icon(Icons.close, color: context.palette.textPrimary),
                   ),
                 ],
               ),
@@ -98,12 +99,12 @@ class SpaceSwitcherSheet extends StatelessWidget {
                   unreadCount: unreadCounts[space.id] ?? 0,
                   onTap: () => Navigator.of(context).pop(space),
                 ),
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 12),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Divider(
                   height: 1,
                   thickness: 1,
-                  color: Color(0xFFE5E7EB),
+                  color: context.palette.border,
                 ),
               ),
               Row(
@@ -161,19 +162,19 @@ class _SpaceRow extends StatelessWidget {
         : role;
   }
 
-  Widget? get _trailing {
+  Widget? _trailing(BuildContext context) {
     if (_pending) return RoleChip(role: space.role, status: space.status);
-    if (selected) return const Icon(Icons.check, color: AppColors.primary);
+    if (selected) return Icon(Icons.check, color: context.palette.primary);
     if (unreadCount > 0) return UnreadBadge(count: unreadCount);
     return null;
   }
 
   @override
   Widget build(BuildContext context) {
-    final trailing = _trailing;
+    final trailing = _trailing(context);
 
     return Material(
-      color: selected ? const Color(0xFFEEF0FC) : Colors.transparent,
+      color: selected ? context.palette.primarySoft : Colors.transparent,
       borderRadius: BorderRadius.circular(16),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -211,19 +212,19 @@ class _SpaceRow extends StatelessWidget {
                         space.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF111729),
+                          color: context.palette.textPrimary,
                         ),
                       ),
                       Text(
                         _subtitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
-                          color: Color(0xFF475569),
+                          color: context.palette.textSecondary,
                         ),
                       ),
                     ],
@@ -255,10 +256,10 @@ class _ActionButton extends StatelessWidget {
     return OutlinedButton.icon(
       onPressed: onPressed,
       style: OutlinedButton.styleFrom(
-        foregroundColor: const Color(0xFF111729),
-        iconColor: AppColors.primary,
+        foregroundColor: context.palette.textPrimary,
+        iconColor: context.palette.primary,
         minimumSize: const Size.fromHeight(56),
-        side: const BorderSide(color: Color(0xFFE5E7EB)),
+        side: BorderSide(color: context.palette.border),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
       ),

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:palvo/core/theme/app_palette.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:palvo/core/constants/app_constants.dart';
 import 'package:palvo/core/theme/app_colors.dart';
@@ -69,7 +70,7 @@ class ChatScreen extends StatefulWidget {
       conversationId: channel.id,
       title: channel.isPrivate ? channel.name : '# ${channel.name}',
       titleLeading: channel.isPrivate
-          ? const Icon(Icons.lock_outline, size: 20, color: Color(0xFF111729))
+          ? const Icon(Icons.lock_outline, size: 20)
           : null,
       subtitle: '${space.name} · $kind',
       composerHint: 'Message #${channel.name}',
@@ -114,9 +115,6 @@ class ChatScreen extends StatefulWidget {
 }
 
 class _ChatScreenState extends State<ChatScreen> {
-  static const _text = Color(0xFF111729);
-  static const _muted = Color(0xFF64748B);
-
   /// Start loading older messages this close to the top.
   static const _loadOlderThreshold = 300.0;
 
@@ -313,7 +311,7 @@ class _ChatScreenState extends State<ChatScreen> {
             Text(
               _error!,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: _muted),
+              style: TextStyle(color: context.palette.textMuted),
             ),
             TextButton(onPressed: _loadLatest, child: const Text('Retry')),
           ],
@@ -325,7 +323,7 @@ class _ChatScreenState extends State<ChatScreen> {
         Text(
           widget.startOfHistory,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 16, color: _muted),
+          style: TextStyle(fontSize: 16, color: context.palette.textMuted),
         ),
       );
     }
@@ -346,7 +344,10 @@ class _ChatScreenState extends State<ChatScreen> {
               child: Text(
                 _hasMore ? AppConstants.loadingOlder : widget.startOfHistory,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 14, color: _muted),
+                style: TextStyle(
+                  fontSize: 14,
+                  color: context.palette.textMuted,
+                ),
               ),
             ),
           );
@@ -359,15 +360,19 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.palette.background,
       appBar: AppBar(
-        backgroundColor: AppColors.white,
-        surfaceTintColor: AppColors.white,
+        backgroundColor: context.palette.surface,
+        surfaceTintColor: context.palette.surface,
         scrolledUnderElevation: 0,
         toolbarHeight: 72,
         titleSpacing: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, size: 20, color: _text),
+          icon: Icon(
+            Icons.arrow_back_ios_new,
+            size: 20,
+            color: context.palette.textPrimary,
+          ),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Column(
@@ -385,10 +390,10 @@ class _ChatScreenState extends State<ChatScreen> {
                     widget.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w800,
-                      color: _text,
+                      color: context.palette.textPrimary,
                     ),
                   ),
                 ),
@@ -398,7 +403,7 @@ class _ChatScreenState extends State<ChatScreen> {
               widget.subtitle,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 14, color: _muted),
+              style: TextStyle(fontSize: 14, color: context.palette.textMuted),
             ),
           ],
         ),
@@ -407,13 +412,17 @@ class _ChatScreenState extends State<ChatScreen> {
             tooltip: AppConstants.channelInfo,
             // TODO: open channel details.
             onPressed: () {},
-            icon: const Icon(Icons.info_outline, color: _text),
+            icon: Icon(Icons.info_outline, color: context.palette.textPrimary),
           ),
           const SizedBox(width: 8),
         ],
-        bottom: const PreferredSize(
-          preferredSize: Size.fromHeight(1),
-          child: Divider(height: 1, thickness: 1, color: Color(0xFFE5E7EB)),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(
+            height: 1,
+            thickness: 1,
+            color: context.palette.border,
+          ),
         ),
       ),
       body: Column(
@@ -434,14 +443,17 @@ class _ChatScreenState extends State<ChatScreen> {
           else
             Container(
               width: double.infinity,
-              color: AppColors.white,
+              color: context.palette.surface,
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
               child: SafeArea(
                 top: false,
                 child: Text(
                   widget.readOnlyNote ?? '',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 15, color: _muted),
+                  style: TextStyle(
+                    fontSize: 15,
+                    color: context.palette.textMuted,
+                  ),
                 ),
               ),
             ),

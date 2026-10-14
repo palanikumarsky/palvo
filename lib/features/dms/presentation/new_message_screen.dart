@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:palvo/core/theme/app_palette.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:palvo/core/constants/app_constants.dart';
 import 'package:palvo/core/theme/app_colors.dart';
@@ -35,9 +36,6 @@ class NewMessageScreen extends StatefulWidget {
 }
 
 class _NewMessageScreenState extends State<NewMessageScreen> {
-  static const _text = Color(0xFF111729);
-  static const _muted = Color(0xFF64748B);
-
   final _searchController = TextEditingController();
   late final List<Space> _spaces = widget.spaces
       .where((s) => s.status == SpaceStatus.verified)
@@ -116,7 +114,7 @@ class _NewMessageScreenState extends State<NewMessageScreen> {
       child: Text(
         text,
         textAlign: TextAlign.center,
-        style: const TextStyle(fontSize: 15, color: _muted),
+        style: TextStyle(fontSize: 15, color: context.palette.textMuted),
       ),
     ),
   );
@@ -143,19 +141,19 @@ class _NewMessageScreenState extends State<NewMessageScreen> {
         }
         return Container(
           decoration: BoxDecoration(
-            color: AppColors.white,
+            color: context.palette.surface,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFE5E7EB)),
+            border: Border.all(color: context.palette.border),
           ),
           clipBehavior: Clip.antiAlias,
           child: Column(
             children: [
               for (var i = 0; i < people.length; i++) ...[
                 if (i > 0)
-                  const Divider(
+                  Divider(
                     height: 1,
                     thickness: 1,
-                    color: Color(0xFFE5E7EB),
+                    color: context.palette.border,
                   ),
                 _PersonRow(
                   member: people[i],
@@ -175,28 +173,32 @@ class _NewMessageScreenState extends State<NewMessageScreen> {
     final space = _space;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.palette.background,
       appBar: AppBar(
-        backgroundColor: AppColors.white,
-        surfaceTintColor: AppColors.white,
+        backgroundColor: context.palette.surface,
+        surfaceTintColor: context.palette.surface,
         scrolledUnderElevation: 0,
         toolbarHeight: 72,
         titleSpacing: 0,
         leading: IconButton(
-          icon: const Icon(Icons.close, color: _text),
+          icon: Icon(Icons.close, color: context.palette.textPrimary),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: const Text(
+        title: Text(
           AppConstants.newMessage,
           style: TextStyle(
             fontSize: 22,
             fontWeight: FontWeight.w700,
-            color: _text,
+            color: context.palette.textPrimary,
           ),
         ),
-        bottom: const PreferredSize(
-          preferredSize: Size.fromHeight(1),
-          child: Divider(height: 1, thickness: 1, color: Color(0xFFE5E7EB)),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(
+            height: 1,
+            thickness: 1,
+            color: context.palette.border,
+          ),
         ),
       ),
       body: space == null
@@ -215,18 +217,18 @@ class _NewMessageScreenState extends State<NewMessageScreen> {
                           label: Text(s.name),
                           selected: s.id == space.id,
                           showCheckmark: false,
-                          selectedColor: const Color(0xFFEEF0FC),
-                          backgroundColor: AppColors.white,
+                          selectedColor: context.palette.primarySoft,
+                          backgroundColor: context.palette.surface,
                           side: BorderSide(
                             color: s.id == space.id
-                                ? AppColors.primary
-                                : const Color(0xFFE5E7EB),
+                                ? context.palette.primary
+                                : context.palette.border,
                           ),
                           labelStyle: TextStyle(
                             fontWeight: FontWeight.w600,
                             color: s.id == space.id
-                                ? AppColors.primary
-                                : const Color(0xFF475569),
+                                ? context.palette.primary
+                                : context.palette.textSecondary,
                           ),
                           onSelected: (_) => setState(() => _space = s),
                         ),
@@ -239,10 +241,17 @@ class _NewMessageScreenState extends State<NewMessageScreen> {
                   autofocus: true,
                   onTapOutside: (_) =>
                       FocusManager.instance.primaryFocus?.unfocus(),
-                  style: const TextStyle(fontSize: 17, color: _text),
+                  style: TextStyle(
+                    fontSize: 17,
+                    color: context.palette.textPrimary,
+                  ),
                   decoration: filledInputDecoration(
+                    context,
                     hint: 'Search people in ${space.name}',
-                    prefixIcon: const Icon(Icons.search, color: _muted),
+                    prefixIcon: Icon(
+                      Icons.search,
+                      color: context.palette.textMuted,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -290,10 +299,10 @@ class _PersonRow extends StatelessWidget {
                 member.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF111729),
+                  color: context.palette.textPrimary,
                 ),
               ),
             ),

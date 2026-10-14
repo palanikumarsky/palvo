@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:palvo/core/theme/app_palette.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:palvo/core/constants/app_constants.dart';
 import 'package:palvo/core/theme/app_colors.dart';
@@ -23,8 +24,6 @@ class JoinSpaceScreen extends StatefulWidget {
 }
 
 class _JoinSpaceScreenState extends State<JoinSpaceScreen> {
-  static const _text = Color(0xFF111729);
-  static const _muted = Color(0xFF64748B);
   static const _noteMaxLength = 200;
 
   final _codeController = TextEditingController();
@@ -104,9 +103,9 @@ class _JoinSpaceScreenState extends State<JoinSpaceScreen> {
       );
     }
     if (_invite != null) {
-      return const Padding(
-        padding: EdgeInsets.only(right: 12),
-        child: Icon(Icons.check, color: Color(0xFF2F855A)),
+      return Padding(
+        padding: const EdgeInsets.only(right: 12),
+        child: Icon(Icons.check, color: context.palette.success),
       );
     }
     return null;
@@ -117,28 +116,36 @@ class _JoinSpaceScreenState extends State<JoinSpaceScreen> {
     final invite = _invite;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.palette.background,
       appBar: AppBar(
-        backgroundColor: AppColors.white,
-        surfaceTintColor: AppColors.white,
+        backgroundColor: context.palette.surface,
+        surfaceTintColor: context.palette.surface,
         scrolledUnderElevation: 0,
         toolbarHeight: 72,
         titleSpacing: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, size: 20, color: _text),
+          icon: Icon(
+            Icons.arrow_back_ios_new,
+            size: 20,
+            color: context.palette.textPrimary,
+          ),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: const Text(
+        title: Text(
           AppConstants.joinSpace,
           style: TextStyle(
             fontSize: 22,
             fontWeight: FontWeight.w700,
-            color: _text,
+            color: context.palette.textPrimary,
           ),
         ),
-        bottom: const PreferredSize(
-          preferredSize: Size.fromHeight(1),
-          child: Divider(height: 1, thickness: 1, color: Color(0xFFE5E7EB)),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(
+            height: 1,
+            thickness: 1,
+            color: context.palette.border,
+          ),
         ),
       ),
       body: SafeArea(
@@ -151,12 +158,12 @@ class _JoinSpaceScreenState extends State<JoinSpaceScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       AppConstants.joinSpaceIntro,
                       style: TextStyle(
                         fontSize: 16,
                         height: 1.4,
-                        color: _muted,
+                        color: context.palette.textMuted,
                       ),
                     ),
                     const SizedBox(height: 20),
@@ -173,6 +180,7 @@ class _JoinSpaceScreenState extends State<JoinSpaceScreen> {
                           FocusManager.instance.primaryFocus?.unfocus(),
                       style: inviteCodeTextStyle,
                       decoration: filledInputDecoration(
+                        context,
                         hint: 'XXXX-XXXX-XXXX',
                         suffixIcon: _codeSuffix,
                         errorText: _codeError,
@@ -194,10 +202,10 @@ class _JoinSpaceScreenState extends State<JoinSpaceScreen> {
                         textCapitalization: TextCapitalization.sentences,
                         onTapOutside: (_) =>
                             FocusManager.instance.primaryFocus?.unfocus(),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 18,
                           height: 1.4,
-                          color: _text,
+                          color: context.palette.textPrimary,
                         ),
                         buildCounter:
                             (
@@ -207,12 +215,12 @@ class _JoinSpaceScreenState extends State<JoinSpaceScreen> {
                               required maxLength,
                             }) => Text(
                               '$currentLength / $maxLength',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 14,
-                                color: _muted,
+                                color: context.palette.textMuted,
                               ),
                             ),
-                        decoration: filledInputDecoration(),
+                        decoration: filledInputDecoration(context),
                       ),
                     ],
                   ],
@@ -223,10 +231,14 @@ class _JoinSpaceScreenState extends State<JoinSpaceScreen> {
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
               child: Column(
                 children: [
-                  const Text(
+                  Text(
                     AppConstants.joinFooter,
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 14, height: 1.4, color: _muted),
+                    style: TextStyle(
+                      fontSize: 14,
+                      height: 1.4,
+                      color: context.palette.textMuted,
+                    ),
                   ),
                   const SizedBox(height: 16),
                   CustomButton(
@@ -250,8 +262,6 @@ class _InviteCard extends StatelessWidget {
 
   const _InviteCard({required this.invite});
 
-  static const _muted = Color(0xFF64748B);
-
   String get _expiry =>
       'Code expires in ${durationLabel(invite.expiresAt.difference(DateTime.now()))}';
 
@@ -263,20 +273,20 @@ class _InviteCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
+        border: Border.all(color: context.palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             AppConstants.youreInvitedTo.toUpperCase(),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
               letterSpacing: 1,
-              color: _muted,
+              color: context.palette.textMuted,
             ),
           ),
           const SizedBox(height: 14),
@@ -308,28 +318,39 @@ class _InviteCard extends StatelessWidget {
                       space.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF111729),
+                        color: context.palette.textPrimary,
                       ),
                     ),
                     Text(
                       space.typeLabel,
-                      style: const TextStyle(fontSize: 15, color: _muted),
+                      style: TextStyle(
+                        fontSize: 15,
+                        color: context.palette.textMuted,
+                      ),
                     ),
                   ],
                 ),
               ),
             ],
           ),
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 16),
-            child: Divider(height: 1, thickness: 1, color: Color(0xFFE5E7EB)),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Divider(
+              height: 1,
+              thickness: 1,
+              color: context.palette.border,
+            ),
           ),
           Row(
             children: [
-              const Icon(Icons.person_outline, size: 20, color: _muted),
+              Icon(
+                Icons.person_outline,
+                size: 20,
+                color: context.palette.textMuted,
+              ),
               const SizedBox(width: 10),
               Expanded(
                 child: Text.rich(
@@ -338,14 +359,17 @@ class _InviteCard extends StatelessWidget {
                     children: [
                       TextSpan(
                         text: invite.invitedBy,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF111729),
+                          color: context.palette.textPrimary,
                         ),
                       ),
                     ],
                   ),
-                  style: const TextStyle(fontSize: 15, color: _muted),
+                  style: TextStyle(
+                    fontSize: 15,
+                    color: context.palette.textMuted,
+                  ),
                 ),
               ),
             ],
@@ -353,12 +377,15 @@ class _InviteCard extends StatelessWidget {
           const SizedBox(height: 8),
           Row(
             children: [
-              const Icon(Icons.schedule, size: 20, color: _muted),
+              Icon(Icons.schedule, size: 20, color: context.palette.textMuted),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   _expiry,
-                  style: const TextStyle(fontSize: 15, color: _muted),
+                  style: TextStyle(
+                    fontSize: 15,
+                    color: context.palette.textMuted,
+                  ),
                 ),
               ),
             ],

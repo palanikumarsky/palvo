@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:palvo/core/theme/app_palette.dart';
 
 /// "Meena is typing…" with three pulsing dots. Empty when no one is typing.
 class TypingIndicator extends StatefulWidget {
@@ -67,8 +68,8 @@ class _TypingIndicatorState extends State<TypingIndicator>
                       shape: BoxShape.circle,
                       // Each dot lights up in turn.
                       color: ((_controller.value * 3).floor() == i)
-                          ? const Color(0xFF64748B)
-                          : const Color(0xFFCBD5E1),
+                          ? context.palette.textMuted
+                          : context.palette.divider,
                     ),
                   ),
               ],
@@ -80,7 +81,7 @@ class _TypingIndicatorState extends State<TypingIndicator>
               TypingIndicator.label(widget.names),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 14, color: Color(0xFF64748B)),
+              style: TextStyle(fontSize: 14, color: context.palette.textMuted),
             ),
           ),
         ],

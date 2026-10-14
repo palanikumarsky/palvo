@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:palvo/core/theme/app_colors.dart';
+import 'package:palvo/core/theme/app_palette.dart';
 import 'package:palvo/core/constants/app_constants.dart';
 import 'package:palvo/core/theme/app_text_styles.dart';
 import 'package:palvo/core/utils/setup_code_formatter.dart';
@@ -72,12 +72,14 @@ class _SignupScreenState extends State<SignupScreen> {
   @override
   Widget build(BuildContext context) {
     final double spaceHeight = 5.0;
+    final palette = context.palette;
     return Scaffold(
-      backgroundColor: AppColors.lightWhite,
+      backgroundColor: palette.authBackground,
       appBar: AppBar(
+        backgroundColor: palette.authBackground,
         title: Text(
           AppConstants.createYourAccount,
-          style: TextStyles.blackBold20,
+          style: TextStyles.blackBold20.copyWith(color: palette.textPrimary),
         ),
       ),
       body: SafeArea(

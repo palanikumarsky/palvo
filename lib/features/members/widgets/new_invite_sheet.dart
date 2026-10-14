@@ -1,10 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:palvo/core/theme/app_palette.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:palvo/core/constants/app_constants.dart';
-import 'package:palvo/core/theme/app_colors.dart';
 import 'package:palvo/core/utils/time_ago.dart';
 import 'package:palvo/core/widgets/custom_button.dart';
 import 'package:palvo/core/widgets/field_styles.dart';
@@ -25,7 +25,7 @@ class NewInviteSheet extends StatefulWidget {
     return showModalBottomSheet<InviteCode>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.white,
+      backgroundColor: context.palette.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
@@ -41,7 +41,6 @@ class NewInviteSheet extends StatefulWidget {
 }
 
 class _NewInviteSheetState extends State<NewInviteSheet> {
-  static const _text = Color(0xFF111729);
   static const _expiryOptions = [
     ('10m', Duration(minutes: 10)),
     ('1h', Duration(hours: 1)),
@@ -140,7 +139,7 @@ class _NewInviteSheetState extends State<NewInviteSheet> {
                     width: 40,
                     height: 5,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE2E8F0),
+                      color: context.palette.divider,
                       borderRadius: BorderRadius.circular(999),
                     ),
                   ),
@@ -148,19 +147,22 @@ class _NewInviteSheetState extends State<NewInviteSheet> {
                 const SizedBox(height: 20),
                 Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         AppConstants.newInviteCode,
                         style: TextStyle(
                           fontSize: 24,
                           fontWeight: FontWeight.w700,
-                          color: _text,
+                          color: context.palette.textPrimary,
                         ),
                       ),
                     ),
                     IconButton(
                       onPressed: () => Navigator.of(context).pop(created),
-                      icon: const Icon(Icons.close, color: _text),
+                      icon: Icon(
+                        Icons.close,
+                        color: context.palette.textPrimary,
+                      ),
                     ),
                   ],
                 ),
@@ -177,10 +179,14 @@ class _NewInviteSheetState extends State<NewInviteSheet> {
                   validator: (value) => (value ?? '').trim().isEmpty
                       ? AppConstants.pleaseEnterLabel
                       : null,
-                  style: const TextStyle(fontSize: 18, color: _text),
+                  style: TextStyle(
+                    fontSize: 18,
+                    color: context.palette.textPrimary,
+                  ),
                   decoration: filledInputDecoration(
+                    context,
                     hint: AppConstants.labelHint,
-                    fillColor: AppColors.background,
+                    fillColor: context.palette.background,
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -209,7 +215,7 @@ class _NewInviteSheetState extends State<NewInviteSheet> {
                       padding: const EdgeInsets.only(bottom: 12),
                       child: Text(
                         _error!,
-                        style: const TextStyle(color: Colors.red),
+                        style: TextStyle(color: context.palette.error),
                       ),
                     ),
                   CustomButton(
@@ -232,9 +238,9 @@ class _NewInviteSheetState extends State<NewInviteSheet> {
                         child: OutlinedButton.icon(
                           onPressed: _copy,
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: _text,
+                            foregroundColor: context.palette.textPrimary,
                             minimumSize: const Size.fromHeight(56),
-                            side: const BorderSide(color: Color(0xFFE5E7EB)),
+                            side: BorderSide(color: context.palette.border),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(14),
                             ),
@@ -258,7 +264,7 @@ class _NewInviteSheetState extends State<NewInviteSheet> {
                           builder: (buttonContext) => FilledButton.icon(
                             onPressed: () => _share(buttonContext),
                             style: FilledButton.styleFrom(
-                              backgroundColor: AppColors.primary,
+                              backgroundColor: context.palette.primary,
                               minimumSize: const Size.fromHeight(56),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(14),
@@ -299,12 +305,12 @@ class _ExpiryOption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? const Color(0xFFEEF0FC) : AppColors.white,
+      color: selected ? context.palette.primarySoft : context.palette.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
         side: selected
-            ? const BorderSide(color: AppColors.primary, width: 2)
-            : const BorderSide(color: Color(0xFFE5E7EB)),
+            ? BorderSide(color: context.palette.primary, width: 2)
+            : BorderSide(color: context.palette.border),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -317,7 +323,9 @@ class _ExpiryOption extends StatelessWidget {
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
-                color: selected ? AppColors.primary : const Color(0xFF475569),
+                color: selected
+                    ? context.palette.primary
+                    : context.palette.textSecondary,
               ),
             ),
           ),
@@ -336,11 +344,11 @@ class _CodeBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CustomPaint(
-      painter: _DashedBorderPainter(),
+      painter: _DashedBorderPainter(color: context.palette.primary),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 22),
         decoration: BoxDecoration(
-          color: const Color(0xFFEEF0FC),
+          color: context.palette.primarySoft,
           borderRadius: BorderRadius.circular(16),
         ),
         child: Column(
@@ -358,10 +366,10 @@ class _CodeBox extends StatelessWidget {
             Text(
               caption,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 height: 1.4,
-                color: Color(0xFF475569),
+                color: context.palette.textSecondary,
               ),
             ),
           ],
@@ -372,10 +380,14 @@ class _CodeBox extends StatelessWidget {
 }
 
 class _DashedBorderPainter extends CustomPainter {
+  final Color color;
+
+  _DashedBorderPainter({required this.color});
+
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = AppColors.primary
+      ..color = color
       ..strokeWidth = 2
       ..style = PaintingStyle.stroke;
     final path = Path()
@@ -396,5 +408,6 @@ class _DashedBorderPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_DashedBorderPainter oldDelegate) => false;
+  bool shouldRepaint(_DashedBorderPainter oldDelegate) =>
+      oldDelegate.color != color;
 }

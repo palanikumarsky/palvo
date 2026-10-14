@@ -1,20 +1,22 @@
 import 'package:flutter/material.dart';
-import 'package:palvo/core/theme/app_colors.dart';
+import 'package:palvo/core/theme/app_palette.dart';
 
-/// Monospace style for invite codes like 7FK2-X9QM-TP4H.
+/// Monospace style for invite codes like 7FK2-X9QM-TP4H. Takes its color
+/// from the surrounding theme.
 const inviteCodeTextStyle = TextStyle(
   fontSize: 22,
   fontWeight: FontWeight.w600,
   letterSpacing: 2,
-  color: Color(0xFF111729),
   fontFamily: 'monospace',
   fontFamilyFallback: ['Menlo', 'Courier'],
 );
 
-/// Rounded input used by the space forms. White unless [fillColor] is given.
-InputDecoration filledInputDecoration({
+/// Rounded input used by the space forms. Surface colored unless [fillColor]
+/// is given.
+InputDecoration filledInputDecoration(
+  BuildContext context, {
   String? hint,
-  Color fillColor = AppColors.white,
+  Color? fillColor,
   Widget? prefixIcon,
   Widget? suffixIcon,
   String? errorText,
@@ -25,20 +27,21 @@ InputDecoration filledInputDecoration({
         borderSide: BorderSide(color: color, width: width),
       );
 
+  final palette = context.palette;
   return InputDecoration(
     hintText: hint,
-    hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+    hintStyle: TextStyle(color: palette.textHint),
     filled: true,
-    fillColor: fillColor,
+    fillColor: fillColor ?? palette.surface,
     prefixIcon: prefixIcon,
     prefixIconConstraints: const BoxConstraints(minWidth: 48),
     suffixIcon: suffixIcon,
     errorText: errorText,
     contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-    enabledBorder: border(const Color(0xFFE5E7EB)),
-    focusedBorder: border(AppColors.primary, 2),
-    errorBorder: border(Colors.red),
-    focusedErrorBorder: border(Colors.red, 2),
+    enabledBorder: border(palette.border),
+    focusedBorder: border(palette.primary, 2),
+    errorBorder: border(palette.error),
+    focusedErrorBorder: border(palette.error, 2),
     errorMaxLines: 2,
   );
 }
@@ -52,6 +55,7 @@ class FieldLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Text.rich(
@@ -61,17 +65,17 @@ class FieldLabel extends StatelessWidget {
             if (suffix != null)
               TextSpan(
                 text: ' $suffix',
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.w400,
-                  color: Color(0xFF64748B),
+                  color: palette.textMuted,
                 ),
               ),
           ],
         ),
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 16,
           fontWeight: FontWeight.w600,
-          color: Color(0xFF111729),
+          color: palette.textPrimary,
         ),
       ),
     );

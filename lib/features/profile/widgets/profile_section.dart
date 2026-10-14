@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:palvo/core/theme/app_colors.dart';
+import 'package:palvo/core/theme/app_palette.dart';
 
 /// Uppercase section label followed by a rounded white card.
 /// Children are separated by dividers. An optional [action] sits at the
@@ -28,11 +28,11 @@ class ProfileSection extends StatelessWidget {
               Expanded(
                 child: Text(
                   title.toUpperCase(),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                     letterSpacing: 1,
-                    color: Color(0xFF64748B),
+                    color: context.palette.textMuted,
                   ),
                 ),
               ),
@@ -43,9 +43,9 @@ class ProfileSection extends StatelessWidget {
         Container(
           width: double.infinity,
           decoration: BoxDecoration(
-            color: AppColors.white,
+            color: context.palette.surface,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFE5E7EB)),
+            border: Border.all(color: context.palette.cardBorder),
           ),
           // Clip so row ink splashes respect the rounded corners.
           clipBehavior: Clip.antiAlias,
@@ -53,10 +53,10 @@ class ProfileSection extends StatelessWidget {
             children: [
               for (int i = 0; i < children.length; i++) ...[
                 if (i > 0)
-                  const Divider(
+                  Divider(
                     height: 1,
                     thickness: 1,
-                    color: Color(0xFFE5E7EB),
+                    color: context.palette.border,
                   ),
                 children[i],
               ],

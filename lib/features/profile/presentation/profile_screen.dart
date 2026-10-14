@@ -1,23 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:palvo/core/theme/app_palette.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:palvo/core/theme/app_colors.dart';
 import 'package:palvo/core/constants/app_constants.dart';
+import 'package:palvo/core/theme/theme_cubit.dart';
 import 'package:palvo/features/auth/bloc/auth_bloc.dart';
 import 'package:palvo/features/auth/presentation/signin_screen.dart';
 import 'package:palvo/features/profile/widgets/profile_header.dart';
 import 'package:palvo/features/profile/widgets/profile_section.dart';
 import 'package:palvo/features/profile/widgets/theme_selector.dart';
 
-class ProfileScreen extends StatefulWidget {
+class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
-
-  @override
-  State<ProfileScreen> createState() => _ProfileScreenState();
-}
-
-class _ProfileScreenState extends State<ProfileScreen> {
-  // TODO: lift into an app-wide theme controller so it actually changes the theme.
-  ThemeMode _themeMode = ThemeMode.system;
 
   void _onAuthStateChanged(BuildContext context, AuthState state) {
     if (state is AuthUnauthenticated) {
@@ -36,18 +29,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return BlocListener<AuthBloc, AuthState>(
       listener: _onAuthStateChanged,
       child: Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: context.palette.background,
         appBar: AppBar(
-          backgroundColor: AppColors.background,
+          backgroundColor: context.palette.background,
           scrolledUnderElevation: 0,
           centerTitle: false,
           toolbarHeight: 80,
-          title: const Text(
+          title: Text(
             AppConstants.you,
             style: TextStyle(
               fontSize: 36,
               fontWeight: FontWeight.w800,
-              color: Color(0xFF111729),
+              color: context.palette.textPrimary,
             ),
           ),
         ),
@@ -66,8 +59,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 title: AppConstants.appearance,
                 children: [
                   ThemeSelector(
-                    value: _themeMode,
-                    onChanged: (mode) => setState(() => _themeMode = mode),
+                    value: context.watch<ThemeCubit>().state,
+                    onChanged: context.read<ThemeCubit>().setMode,
                   ),
                 ],
               ),
@@ -78,13 +71,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ListTile(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 20),
                     minVerticalPadding: 16,
-                    leading: const Icon(Icons.logout, color: AppColors.danger),
-                    title: const Text(
+                    leading: Icon(Icons.logout, color: context.palette.danger),
+                    title: Text(
                       AppConstants.signOut,
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.danger,
+                        color: context.palette.danger,
                       ),
                     ),
                     onTap: () => context.read<AuthBloc>().add(
@@ -94,11 +87,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ],
               ),
               const SizedBox(height: 24),
-              const Center(
+              Center(
                 child: Text(
                   AppConstants.tagline,
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 14, color: Color(0xFF64748B)),
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: context.palette.textMuted,
+                  ),
                 ),
               ),
             ],

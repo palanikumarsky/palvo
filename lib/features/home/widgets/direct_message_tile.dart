@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:palvo/core/theme/app_palette.dart';
 import 'package:palvo/core/constants/app_constants.dart';
 import 'package:palvo/core/theme/app_colors.dart';
 import 'package:palvo/core/utils/time_ago.dart';
@@ -69,10 +70,10 @@ class DirectMessageTile extends StatelessWidget {
                     message.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF111729),
+                      color: context.palette.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -85,8 +86,8 @@ class DirectMessageTile extends StatelessWidget {
                       fontStyle: deleted ? FontStyle.italic : null,
                       // Unread previews read darker, like the name.
                       color: unread
-                          ? const Color(0xFF111729)
-                          : const Color(0xFF475569),
+                          ? context.palette.textPrimary
+                          : context.palette.textSecondary,
                     ),
                   ),
                 ],
@@ -103,8 +104,8 @@ class DirectMessageTile extends StatelessWidget {
                       fontSize: 13,
                       fontWeight: unread ? FontWeight.w700 : FontWeight.w400,
                       color: unread
-                          ? AppColors.primary
-                          : const Color(0xFF64748B),
+                          ? context.palette.primary
+                          : context.palette.textMuted,
                     ),
                   ),
                 const SizedBox(height: 6),

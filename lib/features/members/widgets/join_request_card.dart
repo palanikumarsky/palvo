@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:palvo/core/theme/app_palette.dart';
 import 'package:palvo/core/constants/app_constants.dart';
 import 'package:palvo/core/theme/app_colors.dart';
 import 'package:palvo/core/utils/time_ago.dart';
@@ -24,9 +25,6 @@ class JoinRequestCard extends StatelessWidget {
     required this.onVerify,
   });
 
-  static const _text = Color(0xFF111729);
-  static const _muted = Color(0xFF64748B);
-
   String get _subtitle {
     final asked = '${AppConstants.asked} ${timeAgo(request.requestedAt)}';
     final label = request.inviteLabel;
@@ -40,9 +38,9 @@ class JoinRequestCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
+        border: Border.all(color: context.palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -70,17 +68,20 @@ class JoinRequestCard extends StatelessWidget {
                       request.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.w700,
-                        color: _text,
+                        color: context.palette.textPrimary,
                       ),
                     ),
                     Text(
                       _subtitle,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 14, color: _muted),
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: context.palette.textMuted,
+                      ),
                     ),
                   ],
                 ),
@@ -92,15 +93,15 @@ class JoinRequestCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
               decoration: BoxDecoration(
-                color: const Color(0xFFFEF3C7),
+                color: context.palette.warningSoft,
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Text(
                 '${AppConstants.emailOutside} @$emailDomain',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF92400E),
+                  color: context.palette.warning,
                 ),
               ),
             ),
@@ -111,21 +112,25 @@ class JoinRequestCard extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                color: const Color(0xFFEFF0F5),
+                color: context.palette.surfaceMuted,
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Text(
                 note,
-                style: const TextStyle(fontSize: 17, height: 1.4, color: _text),
+                style: TextStyle(
+                  fontSize: 17,
+                  height: 1.4,
+                  color: context.palette.textPrimary,
+                ),
               ),
             )
           else
-            const Text(
+            Text(
               AppConstants.noNoteAdded,
               style: TextStyle(
                 fontSize: 16,
                 fontStyle: FontStyle.italic,
-                color: _muted,
+                color: context.palette.textMuted,
               ),
             ),
           const SizedBox(height: 16),
@@ -135,9 +140,9 @@ class JoinRequestCard extends StatelessWidget {
                 child: OutlinedButton(
                   onPressed: busy ? null : onDecline,
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: _text,
+                    foregroundColor: context.palette.textPrimary,
                     minimumSize: const Size.fromHeight(52),
-                    side: const BorderSide(color: Color(0xFFE5E7EB)),
+                    side: BorderSide(color: context.palette.border),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
                     ),
@@ -154,7 +159,7 @@ class JoinRequestCard extends StatelessWidget {
                 child: FilledButton(
                   onPressed: busy ? null : onVerify,
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.primary,
+                    backgroundColor: context.palette.primary,
                     minimumSize: const Size.fromHeight(52),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),

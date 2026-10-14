@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:palvo/core/theme/app_palette.dart';
 import 'package:palvo/core/constants/app_constants.dart';
 import 'package:palvo/core/theme/app_colors.dart';
 import 'package:palvo/core/theme/avatar_colors.dart';
@@ -10,9 +11,6 @@ class MessageTile extends StatelessWidget {
   final VoidCallback? onOpenThread;
 
   const MessageTile({super.key, required this.message, this.onOpenThread});
-
-  static const _text = Color(0xFF111729);
-  static const _muted = Color(0xFF64748B);
 
   @override
   Widget build(BuildContext context) {
@@ -49,10 +47,10 @@ class MessageTile extends StatelessWidget {
                           message.authorName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
-                            color: _text,
+                            color: context.palette.textPrimary,
                           ),
                         ),
                       ),
@@ -61,18 +59,21 @@ class MessageTile extends StatelessWidget {
                         message.pending
                             ? AppConstants.sending
                             : clockTime(message.sentAt),
-                        style: const TextStyle(fontSize: 13, color: _muted),
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: context.palette.textMuted,
+                        ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 2),
                   if (message.deleted)
-                    const Text(
+                    Text(
                       AppConstants.messageWasDeleted,
                       style: TextStyle(
                         fontSize: 16,
                         fontStyle: FontStyle.italic,
-                        color: _muted,
+                        color: context.palette.textMuted,
                       ),
                     )
                   else
@@ -81,16 +82,19 @@ class MessageTile extends StatelessWidget {
                         text: message.text ?? '',
                         children: [
                           if (message.edited)
-                            const TextSpan(
+                            TextSpan(
                               text: ' ${AppConstants.edited}',
-                              style: TextStyle(fontSize: 13, color: _muted),
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: context.palette.textMuted,
+                              ),
                             ),
                         ],
                       ),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 17,
                         height: 1.4,
-                        color: _text,
+                        color: context.palette.textPrimary,
                       ),
                     ),
                   if (message.replyCount > 0 && !message.deleted) ...[
@@ -125,10 +129,10 @@ class _ThreadChip extends StatelessWidget {
     final lastReply = message.lastReplyAt;
 
     return Material(
-      color: AppColors.white,
+      color: context.palette.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: Color(0xFFE5E7EB)),
+        side: BorderSide(color: context.palette.border),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -156,7 +160,7 @@ class _ThreadChip extends StatelessWidget {
                               color: avatarColorFor(ids[i]),
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: AppColors.white,
+                                color: context.palette.surface,
                                 width: 1.5,
                               ),
                             ),
@@ -177,10 +181,10 @@ class _ThreadChip extends StatelessWidget {
               ],
               Text(
                 '$count ${count == 1 ? AppConstants.reply : AppConstants.replies}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.primary,
+                  color: context.palette.primary,
                 ),
               ),
               if (lastReply != null) ...[
@@ -191,9 +195,9 @@ class _ThreadChip extends StatelessWidget {
                     '${AppConstants.last} ${clockTime(lastReply)}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
-                      color: Color(0xFF64748B),
+                      color: context.palette.textMuted,
                     ),
                   ),
                 ),

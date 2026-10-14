@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:palvo/core/theme/app_colors.dart';
+import 'package:palvo/core/theme/app_palette.dart';
 
 class BottomNavItem {
   final IconData icon;
@@ -27,10 +27,11 @@ class CustomBottomNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.white,
-        border: Border(top: BorderSide(color: Color(0xFFE5E7EB))),
+      decoration: BoxDecoration(
+        color: palette.surface,
+        border: Border(top: BorderSide(color: palette.border)),
       ),
       child: SafeArea(
         top: false,
@@ -64,11 +65,10 @@ class _NavBarButton extends StatelessWidget {
     required this.onTap,
   });
 
-  static const _inactiveColor = Color(0xFF4B5563); // slate gray
-
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppColors.primary : _inactiveColor;
+    final palette = context.palette;
+    final color = selected ? palette.primary : palette.textSecondary;
 
     return InkResponse(
       onTap: onTap,
@@ -110,14 +110,15 @@ class _Badge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Container(
       constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
       padding: const EdgeInsets.symmetric(horizontal: 5),
       decoration: BoxDecoration(
-        color: const Color(0xFFD32F2F), // badge red
+        color: palette.badge,
         borderRadius: BorderRadius.circular(11),
         border: Border.all(
-          color: AppColors.white,
+          color: palette.surface,
           width: 2,
         ), // ring separates badge from icon
       ),
@@ -127,7 +128,7 @@ class _Badge extends StatelessWidget {
         style: const TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.bold,
-          color: AppColors.white,
+          color: Colors.white,
         ),
       ),
     );

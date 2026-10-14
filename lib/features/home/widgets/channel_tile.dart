@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:palvo/core/theme/app_palette.dart';
 import 'package:palvo/features/home/models/channel.dart';
 import 'package:palvo/features/home/widgets/unread_badge.dart';
 
@@ -24,7 +25,7 @@ class ChannelTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
         child: Row(
           children: [
-            Icon(_icon, size: 22, color: const Color(0xFF475569)),
+            Icon(_icon, size: 22, color: context.palette.textSecondary),
             const SizedBox(width: 16),
             Expanded(
               child: Text(
@@ -34,7 +35,7 @@ class ChannelTile extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 17,
                   fontWeight: unread ? FontWeight.w700 : FontWeight.w400,
-                  color: const Color(0xFF111729),
+                  color: context.palette.textPrimary,
                 ),
               ),
             ),

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:palvo/core/theme/app_palette.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:palvo/core/constants/app_constants.dart';
-import 'package:palvo/core/theme/app_colors.dart';
 import 'package:palvo/features/auth/bloc/current_user.dart';
 import 'package:palvo/features/channel/presentation/chat_screen.dart';
 import 'package:palvo/features/dms/bloc/direct_messages_cubit.dart';
@@ -113,7 +113,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<List<JoinRequest>> _requestsFor(Space space) {
     // Only owners and admins verify requests.
     if (space.role != SpaceRole.owner && space.role != SpaceRole.admin) {
-      return Future.value(const []);
+      return Future.value([]);
     }
     return _requests[space.id] ??= context
         .read<SpacesRepository>()
@@ -187,7 +187,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return TextButton.icon(
       onPressed: onPressed,
       style: TextButton.styleFrom(
-        foregroundColor: AppColors.primary,
+        foregroundColor: context.palette.primary,
         padding: const EdgeInsets.symmetric(horizontal: 8),
         minimumSize: Size.zero,
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -205,7 +205,7 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Text(
           text,
           textAlign: TextAlign.center,
-          style: const TextStyle(color: Color(0xFF64748B)),
+          style: TextStyle(color: context.palette.textMuted),
         ),
       ),
     );
@@ -290,13 +290,13 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.palette.background,
       body: Container(
-        color: AppColors.white,
+        color: context.palette.surface,
         child: SafeArea(
           bottom: false,
           child: ColoredBox(
-            color: AppColors.background,
+            color: context.palette.background,
             child: FutureBuilder<List<Space>>(
               future: _spaces,
               builder: (context, snapshot) {
@@ -308,7 +308,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   return _message(snapshot.error.toString());
                 }
 
-                final allSpaces = snapshot.data ?? const <Space>[];
+                final allSpaces = snapshot.data ?? <Space>[];
                 final openable = _openable(allSpaces);
                 if (openable.isEmpty) return _message(AppConstants.noSpaces);
 

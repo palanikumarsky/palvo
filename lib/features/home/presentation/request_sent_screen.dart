@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:palvo/core/theme/app_palette.dart';
 import 'package:palvo/core/constants/app_constants.dart';
 import 'package:palvo/core/theme/app_colors.dart';
 import 'package:palvo/core/widgets/custom_button.dart';
@@ -19,17 +20,12 @@ class RequestSentScreen extends StatelessWidget {
     required this.onJoinAnother,
   });
 
-  static const _text = Color(0xFF111729);
-  static const _muted = Color(0xFF64748B);
-  static const _amber = Color(0xFFFEF3C7);
-  static const _amberDark = Color(0xFF92400E);
-
   @override
   Widget build(BuildContext context) {
     final note = this.note;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.palette.background,
       body: SafeArea(
         child: Column(
           children: [
@@ -41,33 +37,33 @@ class RequestSentScreen extends StatelessWidget {
                     Container(
                       width: 72,
                       height: 72,
-                      decoration: const BoxDecoration(
-                        color: _amber,
+                      decoration: BoxDecoration(
+                        color: context.palette.warningSoft,
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.schedule,
                         size: 32,
-                        color: _amberDark,
+                        color: context.palette.warning,
                       ),
                     ),
                     const SizedBox(height: 24),
-                    const Text(
+                    Text(
                       AppConstants.requestSent,
                       style: TextStyle(
                         fontSize: 30,
                         fontWeight: FontWeight.w800,
-                        color: _text,
+                        color: context.palette.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 10),
                     Text(
                       "${space.name}'s ${AppConstants.requestSentBody}",
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 16,
                         height: 1.5,
-                        color: _muted,
+                        color: context.palette.textMuted,
                       ),
                     ),
                     const SizedBox(height: 28),
@@ -107,9 +103,9 @@ class RequestSentScreen extends StatelessWidget {
                     child: OutlinedButton(
                       onPressed: onJoinAnother,
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: _text,
-                        backgroundColor: AppColors.white,
-                        side: const BorderSide(color: Color(0xFFE5E7EB)),
+                        foregroundColor: context.palette.textPrimary,
+                        backgroundColor: context.palette.surface,
+                        side: BorderSide(color: context.palette.border),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
                         ),
@@ -144,9 +140,9 @@ class _SpaceCard extends StatelessWidget {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
+        border: Border.all(color: context.palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -181,17 +177,17 @@ class _SpaceCard extends StatelessWidget {
                         space.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
-                          color: RequestSentScreen._text,
+                          color: context.palette.textPrimary,
                         ),
                       ),
                       Text(
                         space.typeLabel,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 15,
-                          color: RequestSentScreen._muted,
+                          color: context.palette.textMuted,
                         ),
                       ),
                     ],
@@ -203,27 +199,27 @@ class _SpaceCard extends StatelessWidget {
             ),
           ),
           if (note != null) ...[
-            const Divider(height: 1, thickness: 1, color: Color(0xFFE5E7EB)),
+            Divider(height: 1, thickness: 1, color: context.palette.border),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     AppConstants.yourNote,
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
-                      color: RequestSentScreen._muted,
+                      color: context.palette.textMuted,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     note,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 16,
                       height: 1.4,
-                      color: RequestSentScreen._text,
+                      color: context.palette.textPrimary,
                     ),
                   ),
                 ],
@@ -245,29 +241,29 @@ class _Step extends StatelessWidget {
 
   const _Step({required this.state, required this.title, this.subtitle});
 
-  Widget get _marker => switch (state) {
+  Widget _marker(BuildContext context) => switch (state) {
     _StepState.done => Container(
       width: 32,
       height: 32,
-      decoration: const BoxDecoration(
-        color: Color(0xFFDCFCE7),
+      decoration: BoxDecoration(
+        color: context.palette.successSoft,
         shape: BoxShape.circle,
       ),
-      child: const Icon(Icons.check, size: 18, color: Color(0xFF2F855A)),
+      child: Icon(Icons.check, size: 18, color: context.palette.success),
     ),
     _StepState.current => Container(
       width: 32,
       height: 32,
       alignment: Alignment.center,
-      decoration: const BoxDecoration(
-        color: RequestSentScreen._amber,
+      decoration: BoxDecoration(
+        color: context.palette.warningSoft,
         shape: BoxShape.circle,
       ),
       child: Container(
         width: 10,
         height: 10,
-        decoration: const BoxDecoration(
-          color: RequestSentScreen._amberDark,
+        decoration: BoxDecoration(
+          color: context.palette.warning,
           shape: BoxShape.circle,
         ),
       ),
@@ -277,7 +273,7 @@ class _Step extends StatelessWidget {
       height: 32,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        border: Border.all(color: const Color(0xFFE5E7EB), width: 2),
+        border: Border.all(color: context.palette.border, width: 2),
       ),
     ),
   };
@@ -294,7 +290,10 @@ class _Step extends StatelessWidget {
             ? CrossAxisAlignment.center
             : CrossAxisAlignment.start,
         children: [
-          Padding(padding: const EdgeInsets.only(left: 4), child: _marker),
+          Padding(
+            padding: const EdgeInsets.only(left: 4),
+            child: _marker(context),
+          ),
           const SizedBox(width: 18),
           Expanded(
             child: Column(
@@ -306,16 +305,16 @@ class _Step extends StatelessWidget {
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
                     color: upcoming
-                        ? RequestSentScreen._muted
-                        : RequestSentScreen._text,
+                        ? context.palette.textMuted
+                        : context.palette.textPrimary,
                   ),
                 ),
                 if (subtitle != null)
                   Text(
                     subtitle,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
-                      color: RequestSentScreen._muted,
+                      color: context.palette.textMuted,
                     ),
                   ),
               ],

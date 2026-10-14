@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:palvo/core/theme/app_palette.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:palvo/core/constants/app_constants.dart';
 import 'package:palvo/core/theme/app_colors.dart';
@@ -27,9 +28,6 @@ class NewChannelScreen extends StatefulWidget {
 }
 
 class _NewChannelScreenState extends State<NewChannelScreen> {
-  static const _text = Color(0xFF111729);
-  static const _muted = Color(0xFF64748B);
-  static const _border = Color(0xFFE5E7EB);
   static const _maxNameLength = 80;
 
   final _nameController = TextEditingController();
@@ -80,8 +78,8 @@ class _NewChannelScreenState extends State<NewChannelScreen> {
 
   List<SpaceMember> get _matches {
     final query = _searchController.text.trim().toLowerCase();
-    if (query.isEmpty) return const [];
-    return (_members ?? const <SpaceMember>[])
+    if (query.isEmpty) return [];
+    return (_members ?? <SpaceMember>[])
         .where(
           (m) =>
               m.userId != widget.currentUserId &&
@@ -107,7 +105,7 @@ class _NewChannelScreenState extends State<NewChannelScreen> {
         // You created it, so you're always in it.
         memberIds: _isPrivate
             ? [?widget.currentUserId, for (final m in _people) m.userId]
-            : const [],
+            : [],
       );
       if (mounted) Navigator.of(context).pop(channel);
     } catch (e) {
@@ -124,23 +122,23 @@ class _NewChannelScreenState extends State<NewChannelScreen> {
     final slug = _slug;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.palette.background,
       appBar: AppBar(
-        backgroundColor: AppColors.white,
-        surfaceTintColor: AppColors.white,
+        backgroundColor: context.palette.surface,
+        surfaceTintColor: context.palette.surface,
         scrolledUnderElevation: 0,
         toolbarHeight: 72,
         titleSpacing: 0,
         leading: IconButton(
-          icon: const Icon(Icons.close, color: _text),
+          icon: Icon(Icons.close, color: context.palette.textPrimary),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: const Text(
+        title: Text(
           AppConstants.newChannel,
           style: TextStyle(
             fontSize: 22,
             fontWeight: FontWeight.w700,
-            color: _text,
+            color: context.palette.textPrimary,
           ),
         ),
         actions: [
@@ -149,7 +147,7 @@ class _NewChannelScreenState extends State<NewChannelScreen> {
             child: FilledButton(
               onPressed: slug.isEmpty || _submitting ? null : _create,
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.primary,
+                backgroundColor: context.palette.primary,
                 minimumSize: const Size(88, 48),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
@@ -172,9 +170,13 @@ class _NewChannelScreenState extends State<NewChannelScreen> {
             ),
           ),
         ],
-        bottom: const PreferredSize(
-          preferredSize: Size.fromHeight(1),
-          child: Divider(height: 1, thickness: 1, color: _border),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(
+            height: 1,
+            thickness: 1,
+            color: context.palette.border,
+          ),
         ),
       ),
       body: ListView(
@@ -186,24 +188,25 @@ class _NewChannelScreenState extends State<NewChannelScreen> {
             autofocus: true,
             textInputAction: TextInputAction.done,
             onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
-            style: const TextStyle(fontSize: 18, color: _text),
+            style: TextStyle(fontSize: 18, color: context.palette.textPrimary),
             decoration: filledInputDecoration(
+              context,
               hint: AppConstants.channelNameHint,
               // Matches the channel list: # for public, lock for private.
               prefixIcon: Padding(
                 padding: const EdgeInsets.only(left: 20, right: 8),
                 child: _isPrivate
-                    ? const Icon(
+                    ? Icon(
                         Icons.lock_outline,
                         size: 22,
-                        color: Color(0xFF475569),
+                        color: context.palette.textSecondary,
                       )
-                    : const Text(
+                    : Text(
                         '#',
                         style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.w600,
-                          color: Color(0xFF475569),
+                          color: context.palette.textSecondary,
                         ),
                       ),
               ),
@@ -216,31 +219,35 @@ class _NewChannelScreenState extends State<NewChannelScreen> {
                 text: '${AppConstants.willBeSavedAs} ',
                 children: [
                   if (_isPrivate)
-                    const WidgetSpan(
+                    WidgetSpan(
                       alignment: PlaceholderAlignment.middle,
                       child: Padding(
-                        padding: EdgeInsets.only(right: 2),
-                        child: Icon(Icons.lock_outline, size: 15, color: _text),
+                        padding: const EdgeInsets.only(right: 2),
+                        child: Icon(
+                          Icons.lock_outline,
+                          size: 15,
+                          color: context.palette.textPrimary,
+                        ),
                       ),
                     ),
                   TextSpan(
                     text: _isPrivate ? slug : '#$slug',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w700,
-                      color: _text,
+                      color: context.palette.textPrimary,
                     ),
                   ),
                 ],
               ),
-              style: const TextStyle(fontSize: 14, color: _muted),
+              style: TextStyle(fontSize: 14, color: context.palette.textMuted),
             ),
           ],
           const SizedBox(height: 24),
           Container(
             decoration: BoxDecoration(
-              color: AppColors.white,
+              color: context.palette.surface,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: _border),
+              border: Border.all(color: context.palette.border),
             ),
             clipBehavior: Clip.antiAlias,
             child: Column(
@@ -254,7 +261,11 @@ class _NewChannelScreenState extends State<NewChannelScreen> {
                 ),
                 // Only owners and admins can restrict posting.
                 if (_canManage) ...[
-                  const Divider(height: 1, thickness: 1, color: _border),
+                  Divider(
+                    height: 1,
+                    thickness: 1,
+                    color: context.palette.border,
+                  ),
                   _SwitchRow(
                     icon: Icons.campaign_outlined,
                     title: AppConstants.adminsOnlyPost,
@@ -283,7 +294,11 @@ class _NewChannelScreenState extends State<NewChannelScreen> {
             Text(
               "You're added automatically. Only verified members of "
               '${widget.space.name} can be added.',
-              style: const TextStyle(fontSize: 14, height: 1.4, color: _muted),
+              style: TextStyle(
+                fontSize: 14,
+                height: 1.4,
+                color: context.palette.textMuted,
+              ),
             ),
           ],
         ],
@@ -315,7 +330,7 @@ class _SwitchRow extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(20, 14, 12, 14),
         child: Row(
           children: [
-            Icon(icon, size: 24, color: const Color(0xFF475569)),
+            Icon(icon, size: 24, color: context.palette.textSecondary),
             const SizedBox(width: 16),
             Expanded(
               child: Column(
@@ -323,17 +338,17 @@ class _SwitchRow extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF111729),
+                      color: context.palette.textPrimary,
                     ),
                   ),
                   Text(
                     subtitle,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
-                      color: Color(0xFF64748B),
+                      color: context.palette.textMuted,
                     ),
                   ),
                 ],
@@ -342,8 +357,8 @@ class _SwitchRow extends StatelessWidget {
             Switch(
               value: value,
               onChanged: onChanged,
-              activeTrackColor: AppColors.primary,
-              inactiveTrackColor: const Color(0xFF94A3B8),
+              activeTrackColor: context.palette.primary,
+              inactiveTrackColor: context.palette.textHint,
               thumbColor: const WidgetStatePropertyAll(AppColors.white),
               trackOutlineColor: const WidgetStatePropertyAll(
                 Colors.transparent,
@@ -374,9 +389,9 @@ class _PeoplePicker extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
+        border: Border.all(color: context.palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -393,12 +408,15 @@ class _PeoplePicker extends StatelessWidget {
           TextField(
             controller: searchController,
             onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
-            style: const TextStyle(fontSize: 18, color: Color(0xFF111729)),
-            decoration: const InputDecoration(
+            style: TextStyle(fontSize: 18, color: context.palette.textPrimary),
+            decoration: InputDecoration(
               hintText: AppConstants.searchMembers,
-              hintStyle: TextStyle(color: Color(0xFF94A3B8)),
+              hintStyle: TextStyle(color: context.palette.textHint),
               border: InputBorder.none,
-              contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 16),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 8,
+                vertical: 16,
+              ),
             ),
           ),
         ],
@@ -418,7 +436,7 @@ class _PersonChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(6, 6, 4, 6),
       decoration: BoxDecoration(
-        color: const Color(0xFFEFF0F5),
+        color: context.palette.surfaceMuted,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
@@ -442,10 +460,10 @@ class _PersonChip extends StatelessWidget {
               member.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
-                color: Color(0xFF111729),
+                color: context.palette.textPrimary,
               ),
             ),
           ),
@@ -453,7 +471,11 @@ class _PersonChip extends StatelessWidget {
             onPressed: onRemove,
             tooltip: 'Remove ${member.name}',
             visualDensity: VisualDensity.compact,
-            icon: const Icon(Icons.close, size: 18, color: Color(0xFF111729)),
+            icon: Icon(
+              Icons.close,
+              size: 18,
+              color: context.palette.textPrimary,
+            ),
           ),
         ],
       ),
@@ -471,17 +493,17 @@ class _Suggestions extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
+        border: Border.all(color: context.palette.border),
       ),
       clipBehavior: Clip.antiAlias,
       child: matches.isEmpty
-          ? const Padding(
-              padding: EdgeInsets.all(16),
+          ? Padding(
+              padding: const EdgeInsets.all(16),
               child: Text(
                 AppConstants.noMatchingMembers,
-                style: TextStyle(color: Color(0xFF64748B)),
+                style: TextStyle(color: context.palette.textMuted),
               ),
             )
           : Column(

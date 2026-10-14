@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:palvo/core/theme/app_palette.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:palvo/core/constants/app_constants.dart';
-import 'package:palvo/core/theme/app_colors.dart';
 import 'package:palvo/features/auth/bloc/current_user.dart';
 import 'package:palvo/features/channel/presentation/chat_screen.dart';
 import 'package:palvo/features/dms/bloc/direct_messages_cubit.dart';
@@ -22,8 +22,6 @@ class DmsScreen extends StatefulWidget {
 }
 
 class _DmsScreenState extends State<DmsScreen> {
-  static const _muted = Color(0xFF64748B);
-
   final _filterController = TextEditingController();
 
   /// Spaces, for the group names and their order. Conversations come from
@@ -87,7 +85,7 @@ class _DmsScreenState extends State<DmsScreen> {
         child: Text(
           text,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 15, color: _muted),
+          style: TextStyle(fontSize: 15, color: context.palette.textMuted),
         ),
       ),
     );
@@ -128,28 +126,28 @@ class _DmsScreenState extends State<DmsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.palette.background,
       appBar: AppBar(
-        backgroundColor: AppColors.background,
+        backgroundColor: context.palette.background,
         scrolledUnderElevation: 0,
         centerTitle: false,
         toolbarHeight: 80,
-        title: const Text(
+        title: Text(
           AppConstants.messages,
           style: TextStyle(
             fontSize: 36,
             fontWeight: FontWeight.w800,
-            color: Color(0xFF111729),
+            color: context.palette.textPrimary,
           ),
         ),
         actions: [
           IconButton(
             tooltip: AppConstants.newMessage,
             onPressed: _newMessage,
-            icon: const Icon(
+            icon: Icon(
               Icons.edit_outlined,
               size: 26,
-              color: Color(0xFF111729),
+              color: context.palette.textPrimary,
             ),
           ),
           const SizedBox(width: 8),
@@ -164,19 +162,28 @@ class _DmsScreenState extends State<DmsScreen> {
               controller: _filterController,
               onTapOutside: (_) =>
                   FocusManager.instance.primaryFocus?.unfocus(),
-              style: const TextStyle(fontSize: 17, color: Color(0xFF111729)),
+              style: TextStyle(
+                fontSize: 17,
+                color: context.palette.textPrimary,
+              ),
               decoration: InputDecoration(
                 hintText: AppConstants.filterConversations,
-                hintStyle: const TextStyle(color: Color(0xFF94A3B8)),
-                prefixIcon: const Icon(Icons.search, color: _muted),
+                hintStyle: TextStyle(color: context.palette.textHint),
+                prefixIcon: Icon(
+                  Icons.search,
+                  color: context.palette.textMuted,
+                ),
                 suffixIcon: _filterController.text.isEmpty
                     ? null
                     : IconButton(
-                        icon: const Icon(Icons.close, color: _muted),
+                        icon: Icon(
+                          Icons.close,
+                          color: context.palette.textMuted,
+                        ),
                         onPressed: _filterController.clear,
                       ),
                 filled: true,
-                fillColor: const Color(0xFFEBEDF2),
+                fillColor: context.palette.surfaceMuted,
                 contentPadding: const EdgeInsets.symmetric(vertical: 16),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),

@@ -1,14 +1,14 @@
 import 'package:flutter/services.dart';
 
 class SetupCodeFormatter extends TextInputFormatter {
-  static const int length = 12;   // total characters (without dashes)
+  static const int length = 12; // total characters (without dashes)
   static const int groupSize = 4; // XXXX-XXXX-XXXX
 
   @override
   TextEditingValue formatEditUpdate(
-      TextEditingValue oldValue,
-      TextEditingValue newValue,
-      ) {
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
     // keep only A–Z / 0–9, uppercase, max 12
     var raw = newValue.text.toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), '');
     if (raw.length > length) raw = raw.substring(0, length);

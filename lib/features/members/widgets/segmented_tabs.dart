@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:palvo/core/theme/app_palette.dart';
 import 'package:palvo/core/theme/app_colors.dart';
 
 class SegmentedTab {
@@ -31,7 +32,7 @@ class SegmentedTabs extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: const Color(0xFFEBEDF2),
+        color: context.palette.surfaceMuted,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
@@ -46,15 +47,15 @@ class SegmentedTabs extends StatelessWidget {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: i == selectedIndex
-                        ? AppColors.white
+                        ? context.palette.surfaceRaised
                         : Colors.transparent,
                     borderRadius: BorderRadius.circular(10),
                     boxShadow: i == selectedIndex
-                        ? const [
+                        ? [
                             BoxShadow(
-                              color: Color(0x1A000000),
+                              color: context.palette.shadow,
                               blurRadius: 4,
-                              offset: Offset(0, 1),
+                              offset: const Offset(0, 1),
                             ),
                           ]
                         : null,
@@ -92,8 +93,8 @@ class _TabLabel extends StatelessWidget {
               fontSize: 17,
               fontWeight: FontWeight.w700,
               color: selected
-                  ? const Color(0xFF111729)
-                  : const Color(0xFF64748B),
+                  ? context.palette.textPrimary
+                  : context.palette.textMuted,
             ),
           ),
         ),
@@ -104,7 +105,7 @@ class _TabLabel extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 6),
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: const Color(0xFFB45A1F),
+              color: context.palette.badge,
               borderRadius: BorderRadius.circular(999),
             ),
             child: Text(

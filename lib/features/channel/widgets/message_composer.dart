@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:palvo/core/theme/app_palette.dart';
 import 'package:palvo/core/constants/app_constants.dart';
 import 'package:palvo/core/theme/app_colors.dart';
 
@@ -39,9 +40,9 @@ class _MessageComposerState extends State<MessageComposer> {
     final canSend = widget.controller.text.trim().isNotEmpty;
 
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.white,
-        border: Border(top: BorderSide(color: Color(0xFFE5E7EB))),
+      decoration: BoxDecoration(
+        color: context.palette.surface,
+        border: Border(top: BorderSide(color: context.palette.border)),
       ),
       padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
       child: SafeArea(
@@ -55,27 +56,30 @@ class _MessageComposerState extends State<MessageComposer> {
                 minLines: 1,
                 maxLines: 5,
                 textCapitalization: TextCapitalization.sentences,
-                style: const TextStyle(fontSize: 17, color: Color(0xFF111729)),
+                style: TextStyle(
+                  fontSize: 17,
+                  color: context.palette.textPrimary,
+                ),
                 decoration: InputDecoration(
                   hintText: widget.hint,
-                  hintStyle: const TextStyle(color: Color(0xFF94A3B8)),
+                  hintStyle: TextStyle(color: context.palette.textHint),
                   filled: true,
-                  fillColor: AppColors.background,
+                  fillColor: context.palette.background,
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 20,
                     vertical: 14,
                   ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(28),
-                    borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+                    borderSide: BorderSide(color: context.palette.border),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(28),
-                    borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+                    borderSide: BorderSide(color: context.palette.border),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(28),
-                    borderSide: const BorderSide(color: AppColors.primary),
+                    borderSide: BorderSide(color: context.palette.primary),
                   ),
                 ),
               ),
@@ -88,8 +92,8 @@ class _MessageComposerState extends State<MessageComposer> {
                 tooltip: AppConstants.send,
                 onPressed: canSend ? widget.onSend : null,
                 style: IconButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  disabledBackgroundColor: const Color(0xFFC7C9F2),
+                  backgroundColor: context.palette.primary,
+                  disabledBackgroundColor: context.palette.primaryDisabled,
                 ),
                 icon: const Icon(
                   Icons.send_outlined,

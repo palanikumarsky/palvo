@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:palvo/core/theme/app_colors.dart';
+import 'package:palvo/core/theme/app_palette.dart';
 
 class CustomTextFormField extends StatefulWidget {
   final String label;
@@ -39,13 +39,18 @@ class _CustomTextFormFieldState extends State<CustomTextFormField> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final autocorrect = widget.autocorrect && !widget.isPassword;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           widget.label,
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.bold,
+            color: palette.textPrimary,
+          ),
         ),
         const SizedBox(height: 8),
         TextFormField(
@@ -62,26 +67,26 @@ class _CustomTextFormFieldState extends State<CustomTextFormField> {
           enableSuggestions: autocorrect,
           decoration: InputDecoration(
             hintText: widget.hintText,
-            hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+            hintStyle: TextStyle(color: palette.textHint),
             filled: true,
-            fillColor: AppColors.white,
+            fillColor: palette.surface,
             suffixIcon: widget.isPassword
                 ? IconButton(
                     icon: Icon(
                       _obscured
                           ? Icons.visibility_off_outlined
                           : Icons.visibility_outlined,
-                      color: const Color(0xFF9CA3AF),
+                      color: palette.textHint,
                     ),
                     onPressed: () => setState(() => _obscured = !_obscured),
                   )
                 : widget.suffixIcon,
             helperText: ' ',
             helperStyle: const TextStyle(fontSize: 12, height: 1.2),
-            errorStyle: const TextStyle(
+            errorStyle: TextStyle(
               fontSize: 12,
               height: 1.2,
-              color: Colors.red,
+              color: palette.error,
             ),
             errorMaxLines: 2,
             contentPadding: const EdgeInsets.symmetric(
@@ -90,22 +95,19 @@ class _CustomTextFormFieldState extends State<CustomTextFormField> {
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColors.border),
+              borderSide: BorderSide(color: palette.border),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(
-                color: AppColors.primary,
-                width: 1.5,
-              ),
+              borderSide: BorderSide(color: palette.primary, width: 1.5),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: Colors.red),
+              borderSide: BorderSide(color: palette.error),
             ),
             focusedErrorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: Colors.red, width: 1.5),
+              borderSide: BorderSide(color: palette.error, width: 1.5),
             ),
           ),
         ),

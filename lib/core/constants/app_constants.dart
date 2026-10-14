@@ -17,6 +17,9 @@ class AppConstants {
   static const String themeSystem = "System";
   static const String themeLight = "Light";
   static const String themeDark = "Dark";
+  static const String themeSystemHint = "Follows device";
+  static const String themeLightHint = "Always light";
+  static const String themeDarkHint = "Always dark";
   static const String mySpaces = "My Spaces";
   static const String noSpaces = "You haven't joined any spaces yet";
   static const String account = "Account";
@@ -147,6 +150,9 @@ class AppConstants {
   static const String messageDeleted = "Message deleted";
   static const String noMessagesYet = "No messages yet";
   static const String noConversations = "No conversations yet";
+  static const String noConversationsHint =
+      "Start a chat with a teammate.\nMessages will show up here.";
+  static const String startConversation = "Start a conversation";
   static const String noMatchingConversations = "No conversations match";
   static const String space = "Space";
   static const String noOneToMessage = "No one else is in this space yet";

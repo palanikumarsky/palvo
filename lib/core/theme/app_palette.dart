@@ -39,7 +39,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color shadow;
 
   final Color segmentLabel; // unselected segmented-control labels
-  final Color segmentSelectedBorder; // outline of the selected segment
+  final Color accent; // selected tab labels and indicators on a surface
 
   const AppPalette({
     required this.primary,
@@ -69,7 +69,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.warningSoft,
     required this.shadow,
     required this.segmentLabel,
-    required this.segmentSelectedBorder,
+    required this.accent,
   });
 
   static const light = AppPalette(
@@ -100,7 +100,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     warningSoft: Color(0xFFFEF3C7),
     shadow: Color(0x1A000000),
     segmentLabel: Color(0xFF475569),
-    segmentSelectedBorder: Color(0xFFCBD5E1),
+    accent: Color(0xFF4338CA),
   );
 
   static const dark = AppPalette(
@@ -131,7 +131,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     warningSoft: Color(0xFF3A2E12),
     shadow: Color(0x66000000),
     segmentLabel: Color(0xFF94A3B8),
-    segmentSelectedBorder: Color(0x00000000),
+    accent: Color(0xFF818CF8),
   );
 
   @override
@@ -169,10 +169,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
       warningSoft: l(warningSoft, other.warningSoft),
       shadow: l(shadow, other.shadow),
       segmentLabel: l(segmentLabel, other.segmentLabel),
-      segmentSelectedBorder: l(
-        segmentSelectedBorder,
-        other.segmentSelectedBorder,
-      ),
+      accent: l(accent, other.accent),
     );
   }
 }

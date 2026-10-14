@@ -16,6 +16,7 @@ import 'package:palvo/features/home/widgets/channel_tile.dart';
 import 'package:palvo/features/members/models/join_request.dart';
 import 'package:palvo/features/members/presentation/members_screen.dart';
 import 'package:palvo/features/home/widgets/direct_message_tile.dart';
+import 'package:palvo/features/home/widgets/empty_conversations.dart';
 import 'package:palvo/features/home/widgets/space_header.dart';
 import 'package:palvo/features/home/widgets/space_switcher_sheet.dart';
 import 'package:palvo/features/profile/data/spaces_repository.dart';
@@ -269,7 +270,9 @@ class _HomeScreenState extends State<HomeScreen> {
                           child: Center(child: CircularProgressIndicator()),
                         )
                       else if (dms.isEmpty)
-                        _message(AppConstants.noConversations)
+                        EmptyConversations(
+                          onStart: () => _newDirectMessage(space),
+                        )
                       else
                         for (final dm in dms)
                           DirectMessageTile(

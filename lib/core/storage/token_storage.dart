@@ -35,18 +35,35 @@ class TokenStorage {
     await prefs.setBool(_hasLaunchedKey, true);
   }
 
+  /// What's stored, once [_loaded]. Every request reads the tokens, and the
+  /// Keychain/Keystore is slow, so it's only read once.
+  AuthTokens? _cached;
+  bool _loaded = false;
+
+  void _remember(AuthTokens? tokens) {
+    _cached = tokens;
+    _loaded = true;
+  }
+
   Future<void> save(AuthTokens tokens) {
+    _remember(tokens);
     // One entry so the two tokens can't get out of step.
     return _storage.write(key: _tokensKey, value: jsonEncode(tokens.toJson()));
   }
 
   /// The stored tokens, or null when signed out or the entry is unreadable.
   Future<AuthTokens?> read() async {
+    if (_loaded) return _cached;
     try {
       final raw = await _storage.read(key: _tokensKey);
-      if (raw == null) return null;
-      return AuthTokens.fromStorage(jsonDecode(raw) as Map<String, dynamic>);
+      final tokens = raw == null
+          ? null
+          : AuthTokens.fromStorage(jsonDecode(raw) as Map<String, dynamic>);
+      // Unless a save or clear landed while this was reading.
+      if (!_loaded) _remember(tokens);
+      return _cached;
     } catch (_) {
+      if (_loaded) return _cached;
       // Corrupt entry or a Keystore key lost after a backup restore: treat
       // as signed out rather than crash on launch.
       await clear();
@@ -54,5 +71,8 @@ class TokenStorage {
     }
   }
 
-  Future<void> clear() => _storage.delete(key: _tokensKey);
+  Future<void> clear() {
+    _remember(null);
+    return _storage.delete(key: _tokensKey);
+  }
 }

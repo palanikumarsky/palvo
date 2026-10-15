@@ -51,6 +51,9 @@ class DioSpacesRepository implements SpacesRepository {
   /// Newest loaded message id per conversation, for [markRead].
   final Map<String, String> _newestMessageIds = {};
 
+  /// See [cachedMessages].
+  final Map<String, MessagePage> _cachedMessages = {};
+
   // --- Requests ---------------------------------------------------------
 
   Future<T> _send<T>(Future<Response<T>> Function() request) async {
@@ -341,6 +344,14 @@ class DioSpacesRepository implements SpacesRepository {
     // Read up to something older than this page: all of it is new.
     return page.first.sentAt.subtract(const Duration(microseconds: 1));
   }
+
+  @override
+  MessagePage? cachedMessages(String conversationId) =>
+      _cachedMessages[conversationId];
+
+  @override
+  void cacheMessages(String conversationId, MessagePage page) =>
+      _cachedMessages[conversationId] = page;
 
   @override
   Future<ChannelMessage> sendMessage(

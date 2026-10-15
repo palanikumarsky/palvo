@@ -144,7 +144,8 @@ class _ChatScreenState extends State<ChatScreen> {
   /// count as typing.
   String _composerText = '';
 
-  SpacesRepository get _repository => context.read<SpacesRepository>();
+  /// Read once, so [dispose] can still reach it.
+  late final SpacesRepository _repository = context.read<SpacesRepository>();
   String get _id => widget.conversationId;
 
   /// The signed-in user; their own messages are never "new" to them.
@@ -165,7 +166,16 @@ class _ChatScreenState extends State<ChatScreen> {
     super.initState();
     _myId = currentUserIdOf(context);
     _scrollController.addListener(_onScroll);
-    _loadLatest();
+    final cached = _repository.cachedMessages(_id);
+    if (cached == null) {
+      _loadLatest();
+    } else {
+      // Show what was there last time, and fetch what changed since.
+      _messages.addAll(cached.messages);
+      _hasMore = cached.hasMore;
+      _loading = false;
+      _refresh();
+    }
     _typingSub = _repository
         .typingIn(widget.space.id, _id)
         .listen((names) => setState(() => _typing = names));
@@ -178,6 +188,15 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   void dispose() {
+    if (!_loading && _error == null) {
+      _repository.cacheMessages(
+        _id,
+        MessagePage(
+          messages: _messages.where((m) => !m.pending).toList(),
+          hasMore: _hasMore,
+        ),
+      );
+    }
     _typingSub?.cancel();
     _changesSub?.cancel();
     _resumedSub?.cancel();
@@ -277,9 +296,7 @@ class _ChatScreenState extends State<ChatScreen> {
     });
   }
 
-  /// Live updates were interrupted: load what we missed. If the newest
-  /// message we have is still in the latest page, merge it in and keep the
-  /// older pages we've loaded; otherwise start again from the latest page.
+  /// Live updates were interrupted: load what we missed.
   Future<void> _catchUp() async {
     if (_loading || _error != null) return;
     final MessagePage page;
@@ -289,38 +306,66 @@ class _ChatScreenState extends State<ChatScreen> {
       return; // Still offline; the next reconnect tries again.
     }
     if (!mounted) return;
+    setState(() => _mergeLatest(page, seen: true));
+    _markReadSoon();
+  }
+
+  /// Opened from the cache: fetch what changed since it was last open. The
+  /// messages this brings weren't seen, so the "New" line can go above them.
+  Future<void> _refresh() async {
+    final MessagePage page;
+    try {
+      page = await _repository.getMessages(widget.space.id, _id);
+    } catch (_) {
+      return; // Keep showing the cache; the next reconnect tries again.
+    }
+    if (!mounted) return;
+    setState(() {
+      _lastReadAt = page.lastReadAt;
+      _mergeLatest(page, seen: false);
+    });
+    unawaited(
+      _repository
+          .markRead(widget.space.id, _id)
+          .then((_) => _refreshConversations())
+          .catchError((_) {}),
+    );
+  }
+
+  /// Merges the latest [page] into what's shown. If the newest message we
+  /// have is still in it, keep the older pages we've loaded; otherwise start
+  /// again from [page]. With [seen], its new messages never get the "New"
+  /// line.
+  void _mergeLatest(MessagePage page, {required bool seen}) {
     final known = _messages.where((m) => !m.pending).toList();
     final overlaps =
         known.isEmpty || page.messages.any((m) => m.id == known.last.id);
-    setState(() {
-      if (!overlaps) {
-        final pending = _messages.where((m) => m.pending).toList();
-        _messages
-          ..clear()
-          ..addAll(page.messages)
-          ..addAll(pending);
-        _hasMore = page.hasMore;
-        _arrivedLive.addAll(page.messages.map((m) => m.id));
-        return;
+    if (!overlaps) {
+      final pending = _messages.where((m) => m.pending).toList();
+      _messages
+        ..clear()
+        ..addAll(page.messages)
+        ..addAll(pending);
+      _hasMore = page.hasMore;
+      if (seen) _arrivedLive.addAll(page.messages.map((m) => m.id));
+      return;
+    }
+    for (final message in page.messages) {
+      final index = _indexOfId(message.id);
+      if (index != -1) {
+        _messages[index] = message;
+      } else if (message.sentAt.isAfter(
+        known.lastOrNull?.sentAt ?? DateTime(0),
+      )) {
+        // Newer than what we had: before any still-pending sends.
+        final firstPending = _messages.indexWhere((m) => m.pending);
+        _messages.insert(
+          firstPending == -1 ? _messages.length : firstPending,
+          message,
+        );
+        if (seen) _arrivedLive.add(message.id);
       }
-      for (final message in page.messages) {
-        final index = _indexOfId(message.id);
-        if (index != -1) {
-          _messages[index] = message;
-        } else if (message.sentAt.isAfter(
-          known.lastOrNull?.sentAt ?? DateTime(0),
-        )) {
-          // New since we disconnected: before any still-pending sends.
-          final firstPending = _messages.indexWhere((m) => m.pending);
-          _messages.insert(
-            firstPending == -1 ? _messages.length : firstPending,
-            message,
-          );
-          _arrivedLive.add(message.id);
-        }
-      }
-    });
-    _markReadSoon();
+    }
   }
 
   void _onScroll() {

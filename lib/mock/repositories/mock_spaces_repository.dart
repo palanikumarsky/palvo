@@ -361,6 +361,16 @@ class MockSpacesRepository implements SpacesRepository {
     );
   }
 
+  final Map<String, MessagePage> _cachedMessages = {};
+
+  @override
+  MessagePage? cachedMessages(String conversationId) =>
+      _cachedMessages[conversationId];
+
+  @override
+  void cacheMessages(String conversationId, MessagePage page) =>
+      _cachedMessages[conversationId] = page;
+
   @override
   Future<ChannelMessage> sendMessage(
     String spaceId,

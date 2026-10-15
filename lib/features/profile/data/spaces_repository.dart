@@ -94,6 +94,13 @@ abstract class SpacesRepository {
     int limit = 30,
   });
 
+  /// What [conversationId] showed when it was last closed, to show straight
+  /// away while [getMessages] fetches the latest. Null if it hasn't been
+  /// opened this session.
+  MessagePage? cachedMessages(String conversationId);
+
+  void cacheMessages(String conversationId, MessagePage page);
+
   Future<ChannelMessage> sendMessage(
     String spaceId,
     String conversationId,

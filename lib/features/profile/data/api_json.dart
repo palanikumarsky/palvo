@@ -134,6 +134,19 @@ ChannelMessage messageFromApi(Json json) {
   );
 }
 
+/// A `thread:updated` event.
+ThreadChanged threadChangedFromApi(Json json) {
+  final repliers = (json['reply_participants'] as List<dynamic>? ?? const [])
+      .cast<Json>();
+  return ThreadChanged(
+    messageId: json['message_id'] as String,
+    replyCount: json['reply_count'] as int? ?? 0,
+    lastReplyAt: _dateOrNull(json['last_reply_at']),
+    replyAuthorIds: [for (final r in repliers) r['id'] as String],
+    replyAuthorNames: [for (final r in repliers) r['name'] as String],
+  );
+}
+
 /// The API's `expires_in` choices for an invite.
 const Map<String, Duration> inviteExpiryOptions = {
   '10m': Duration(minutes: 10),

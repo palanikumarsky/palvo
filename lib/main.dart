@@ -27,5 +27,5 @@ Future<void> main() async {
           sessionExpired: auth.sessionExpired,
         );
 
-  runApp(PalvoApp(dio: dio, authRepository: authRepository));
+  runApp(PalvoApp(dio: dio, auth: auth, authRepository: authRepository));
 }

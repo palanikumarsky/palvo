@@ -60,6 +60,22 @@ class ChannelMessage extends Equatable {
     );
   }
 
+  /// This message with a new thread summary, from a `thread:updated` event.
+  ChannelMessage withThread(ThreadChanged thread) => ChannelMessage(
+    id: id,
+    authorId: authorId,
+    authorName: authorName,
+    text: text,
+    sentAt: sentAt,
+    edited: edited,
+    deleted: deleted,
+    replyCount: thread.replyCount,
+    lastReplyAt: thread.lastReplyAt,
+    replyAuthorIds: thread.replyAuthorIds,
+    replyAuthorNames: thread.replyAuthorNames,
+    pending: pending,
+  );
+
   String get authorInitial => initialOf(authorName);
 
   Color get authorColor => avatarColorFor(authorId);
@@ -95,5 +111,41 @@ class MessagePage {
     required this.messages,
     required this.hasMore,
     this.lastReadAt,
+  });
+}
+
+/// A live change to a conversation's messages.
+sealed class MessageChange {
+  const MessageChange();
+}
+
+/// Someone (maybe this user, on any device) posted [message].
+class MessageAdded extends MessageChange {
+  final ChannelMessage message;
+
+  const MessageAdded(this.message);
+}
+
+/// [message] was edited or deleted; replace the copy with the same id.
+class MessageEdited extends MessageChange {
+  final ChannelMessage message;
+
+  const MessageEdited(this.message);
+}
+
+/// A reply was added to or removed from [messageId]'s thread.
+class ThreadChanged extends MessageChange {
+  final String messageId;
+  final int replyCount;
+  final DateTime? lastReplyAt;
+  final List<String> replyAuthorIds;
+  final List<String> replyAuthorNames;
+
+  const ThreadChanged({
+    required this.messageId,
+    required this.replyCount,
+    this.lastReplyAt,
+    this.replyAuthorIds = const [],
+    this.replyAuthorNames = const [],
   });
 }

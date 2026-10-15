@@ -1,7 +1,10 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:palvo/core/config/api_config.dart';
 import 'package:palvo/core/constants/app_constants.dart';
+import 'package:palvo/core/network/auth_interceptor.dart';
+import 'package:palvo/core/realtime/realtime_connection.dart';
 import 'package:palvo/core/widgets/custom_bottom_nav_bar.dart';
 import 'package:palvo/features/auth/bloc/current_user.dart';
 import 'package:palvo/features/dms/bloc/direct_messages_cubit.dart';
@@ -29,19 +32,41 @@ class _MainShellState extends State<MainShell> {
   // read it for the tab badges.
   late final SpacesRepository _repository;
 
+  /// Live updates, open for as long as the user is signed in.
+  RealtimeConnection? _realtime;
+
   /// Conversations, shared by Home, the DMs tab and the DMs badge.
   late final DirectMessagesCubit _directMessages;
 
   @override
   void initState() {
     super.initState();
-    _repository = MockConfig.enabled
-        ? MockSpacesRepository()
-        : DioSpacesRepository(
-            context.read<Dio>(),
-            currentUserId: currentUserIdOf(context),
-          );
+    if (MockConfig.enabled) {
+      _repository = MockSpacesRepository();
+    } else {
+      _realtime = _connectRealtime();
+      _repository = DioSpacesRepository(
+        context.read<Dio>(),
+        currentUserId: currentUserIdOf(context),
+        realtime: _realtime,
+      );
+    }
     _directMessages = DirectMessagesCubit(_repository)..load();
+  }
+
+  RealtimeConnection? _connectRealtime() {
+    if (!ApiConfig.isConfigured) return null;
+    final AuthInterceptor auth;
+    try {
+      auth = context.read<AuthInterceptor>();
+    } on ProviderNotFoundException {
+      return null;
+    }
+    return SocketIoConnection(
+      readTokens: auth.readTokens,
+      refreshSession: auth.refreshSession,
+      endSession: auth.endSession,
+    );
   }
 
   // IndexedStack keeps each tab's state alive when switching.
@@ -55,6 +80,7 @@ class _MainShellState extends State<MainShell> {
   @override
   void dispose() {
     _directMessages.close();
+    _realtime?.close();
     super.dispose();
   }
 

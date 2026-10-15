@@ -130,6 +130,19 @@ class _ChatScreenState extends State<ChatScreen> {
   String? _error;
   List<String> _typing = const [];
   StreamSubscription<List<String>>? _typingSub;
+  StreamSubscription<MessageChange>? _changesSub;
+  StreamSubscription<void>? _resumedSub;
+
+  /// Messages that arrived while the screen was open. They were seen as they
+  /// came in, so the "New" line never goes above them.
+  final Set<String> _arrivedLive = {};
+
+  /// Marks the conversation read shortly after a burst of live messages.
+  Timer? _markReadTimer;
+
+  /// The composer text at the last change, so moving the cursor doesn't
+  /// count as typing.
+  String _composerText = '';
 
   SpacesRepository get _repository => context.read<SpacesRepository>();
   String get _id => widget.conversationId;
@@ -156,11 +169,19 @@ class _ChatScreenState extends State<ChatScreen> {
     _typingSub = _repository
         .typingIn(widget.space.id, _id)
         .listen((names) => setState(() => _typing = names));
+    _changesSub = _repository
+        .messageChangesIn(widget.space.id, _id)
+        .listen(_onChange);
+    _resumedSub = _repository.liveUpdatesResumed.listen((_) => _catchUp());
+    _composerController.addListener(_onComposerChanged);
   }
 
   @override
   void dispose() {
     _typingSub?.cancel();
+    _changesSub?.cancel();
+    _resumedSub?.cancel();
+    _markReadTimer?.cancel();
     _scrollController.dispose();
     _composerController.dispose();
     super.dispose();
@@ -198,6 +219,108 @@ class _ChatScreenState extends State<ChatScreen> {
         });
       }
     }
+  }
+
+  void _onComposerChanged() {
+    final text = _composerController.text;
+    if (text == _composerText) return;
+    _composerText = text;
+    if (text.trim().isNotEmpty) _repository.sendTyping(widget.space.id, _id);
+  }
+
+  int _indexOfId(String id) => _messages.indexWhere((m) => m.id == id);
+
+  void _onChange(MessageChange change) {
+    // _loadLatest replaces the whole list when it lands. (A change in that
+    // short window is picked up by the next catch-up.)
+    if (_loading) return;
+    setState(() {
+      switch (change) {
+        case MessageAdded(:final message):
+          final index = _indexOfId(message.id);
+          if (index != -1) {
+            _messages[index] = message;
+            return;
+          }
+          // Our own send, echoed back before its REST response arrived.
+          final pending = message.authorId == _myId
+              ? _messages.indexWhere((m) => m.pending && m.text == message.text)
+              : -1;
+          if (pending != -1) {
+            _messages[pending] = message;
+          } else {
+            _messages.add(message);
+          }
+          _arrivedLive.add(message.id);
+        case MessageEdited(:final message):
+          final index = _indexOfId(message.id);
+          if (index != -1) _messages[index] = message;
+        case ThreadChanged():
+          final index = _indexOfId(change.messageId);
+          if (index != -1) {
+            _messages[index] = _messages[index].withThread(change);
+          }
+      }
+    });
+    if (change is MessageAdded && change.message.authorId != _myId) {
+      _markReadSoon();
+    }
+  }
+
+  void _markReadSoon() {
+    _markReadTimer?.cancel();
+    _markReadTimer = Timer(const Duration(seconds: 1), () {
+      _repository
+          .markRead(widget.space.id, _id)
+          .then((_) => _refreshConversations())
+          .catchError((_) {});
+    });
+  }
+
+  /// Live updates were interrupted: load what we missed. If the newest
+  /// message we have is still in the latest page, merge it in and keep the
+  /// older pages we've loaded; otherwise start again from the latest page.
+  Future<void> _catchUp() async {
+    if (_loading || _error != null) return;
+    final MessagePage page;
+    try {
+      page = await _repository.getMessages(widget.space.id, _id);
+    } catch (_) {
+      return; // Still offline; the next reconnect tries again.
+    }
+    if (!mounted) return;
+    final known = _messages.where((m) => !m.pending).toList();
+    final overlaps =
+        known.isEmpty || page.messages.any((m) => m.id == known.last.id);
+    setState(() {
+      if (!overlaps) {
+        final pending = _messages.where((m) => m.pending).toList();
+        _messages
+          ..clear()
+          ..addAll(page.messages)
+          ..addAll(pending);
+        _hasMore = page.hasMore;
+        _arrivedLive.addAll(page.messages.map((m) => m.id));
+        return;
+      }
+      for (final message in page.messages) {
+        final index = _indexOfId(message.id);
+        if (index != -1) {
+          _messages[index] = message;
+        } else if (message.sentAt.isAfter(
+          known.lastOrNull?.sentAt ?? DateTime(0),
+        )) {
+          // New since we disconnected: before any still-pending sends.
+          final firstPending = _messages.indexWhere((m) => m.pending);
+          _messages.insert(
+            firstPending == -1 ? _messages.length : firstPending,
+            message,
+          );
+          _arrivedLive.add(message.id);
+        }
+      }
+    });
+    _markReadSoon();
   }
 
   void _onScroll() {
@@ -251,7 +374,12 @@ class _ChatScreenState extends State<ChatScreen> {
       if (!mounted) return;
       setState(() {
         final index = _messages.indexOf(pending);
-        if (index != -1) _messages[index] = sent;
+        if (_indexOfId(sent.id) != -1) {
+          // The live update got here first.
+          _messages.remove(pending);
+        } else if (index != -1) {
+          _messages[index] = sent;
+        }
       });
       _refreshConversations();
     } catch (e) {
@@ -279,6 +407,7 @@ class _ChatScreenState extends State<ChatScreen> {
       // The line goes above the first unread message from someone else.
       if (!shownNew &&
           !message.pending &&
+          !_arrivedLive.contains(message.id) &&
           message.authorId != _myId &&
           lastRead != null &&
           message.sentAt.isAfter(lastRead)) {

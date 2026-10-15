@@ -105,4 +105,25 @@ abstract class SpacesRepository {
 
   /// Names of people currently typing in [conversationId].
   Stream<List<String>> typingIn(String spaceId, String conversationId);
+
+  // Live updates. Without a realtime connection these never fire.
+
+  /// New, edited and deleted messages in [conversationId], and changes to
+  /// their threads, as they happen.
+  Stream<MessageChange> messageChangesIn(
+    String spaceId,
+    String conversationId,
+  );
+
+  /// The conversation id whenever something in it may have changed its
+  /// preview or unread count.
+  Stream<String> get conversationActivity;
+
+  /// Fires after live updates were interrupted (network, app in the
+  /// background). Anything shown may be stale: reload it.
+  Stream<void> get liveUpdatesResumed;
+
+  /// Tells the others in [conversationId] that this user is typing. Call on
+  /// every keystroke; it's throttled.
+  void sendTyping(String spaceId, String conversationId);
 }

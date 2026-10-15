@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:palvo/core/theme/app_palette.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -43,10 +45,37 @@ class _HomeScreenState extends State<HomeScreen> {
   /// Channels per space id, loaded when the space is first shown.
   final Map<String, Future<List<Channel>>> _channels = {};
 
+  /// Live updates that may change the channels' unread counts.
+  late final List<StreamSubscription<Object?>> _live;
+  Timer? _reloadChannelsTimer;
+
   @override
   void initState() {
     super.initState();
-    _spaces = context.read<SpacesRepository>().getMySpaces();
+    final repository = context.read<SpacesRepository>();
+    _spaces = repository.getMySpaces();
+    _live = [
+      repository.conversationActivity.listen((_) => _reloadChannelsSoon()),
+      repository.liveUpdatesResumed.listen((_) => _reloadChannelsSoon()),
+    ];
+  }
+
+  @override
+  void dispose() {
+    _reloadChannelsTimer?.cancel();
+    for (final sub in _live) {
+      sub.cancel();
+    }
+    super.dispose();
+  }
+
+  /// One reload of the shown space's channels for a burst of updates. The
+  /// list keeps showing the old counts until the new ones arrive.
+  void _reloadChannelsSoon() {
+    _reloadChannelsTimer?.cancel();
+    _reloadChannelsTimer = Timer(const Duration(seconds: 1), () {
+      if (mounted) setState(_channels.clear);
+    });
   }
 
   // Pending memberships can't be the current space.

@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:palvo/core/network/auth_interceptor.dart';
 import 'package:palvo/core/theme/app_theme.dart';
 import 'package:palvo/core/theme/theme_cubit.dart';
 import 'package:palvo/features/auth/bloc/auth_bloc.dart';
@@ -24,6 +25,10 @@ _Destination _destinationFor(AuthState state) => switch (state) {
 
 class PalvoApp extends StatefulWidget {
   final Dio dio;
+
+  /// The token handling behind [dio], shared with the realtime connection.
+  /// Null when there's no real API (mocks, tests).
+  final AuthInterceptor? auth;
   final AuthRepository authRepository;
 
   /// How long the splash animation plays at launch, at least.
@@ -32,6 +37,7 @@ class PalvoApp extends StatefulWidget {
   const PalvoApp({
     super.key,
     required this.dio,
+    this.auth,
     required this.authRepository,
     this.minSplashDuration = const Duration(seconds: 3),
   });
@@ -69,6 +75,8 @@ class _PalvoAppState extends State<PalvoApp> {
     return MultiRepositoryProvider(
       providers: [
         RepositoryProvider<Dio>.value(value: widget.dio),
+        if (widget.auth case final auth?)
+          RepositoryProvider<AuthInterceptor>.value(value: auth),
         RepositoryProvider<AuthRepository>.value(value: widget.authRepository),
       ],
       child: MultiBlocProvider(

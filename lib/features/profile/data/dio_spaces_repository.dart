@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:palvo/core/errors/spaces_exception.dart';
+import 'package:palvo/core/realtime/realtime_connection.dart';
 import 'package:palvo/features/channel/models/channel_message.dart';
 import 'package:palvo/features/home/models/channel.dart';
 import 'package:palvo/features/home/models/direct_message.dart';
@@ -12,15 +15,27 @@ import 'package:palvo/features/profile/models/space.dart';
 import 'package:palvo/features/profile/models/space_invite.dart';
 
 /// Real backend implementation, against `/api/v1`. The access token is
-/// attached by the AuthInterceptor on [_dio].
+/// attached by the AuthInterceptor on [_dio]. Live updates come from
+/// [_realtime], when given.
 class DioSpacesRepository implements SpacesRepository {
+  /// Someone shows as typing this long after their last `typing` event.
+  static const typingTimeout = Duration(seconds: 5);
+
+  /// The API relays at most one `typing` every 2 s per user and channel.
+  static const typingThrottle = Duration(seconds: 2);
+
   final Dio _dio;
+  final RealtimeConnection? _realtime;
 
   /// The signed-in user, to tell which DM messages are theirs.
   final String? _myId;
 
-  DioSpacesRepository(this._dio, {required String? currentUserId})
-    : _myId = currentUserId;
+  DioSpacesRepository(
+    this._dio, {
+    required String? currentUserId,
+    RealtimeConnection? realtime,
+  }) : _myId = currentUserId,
+       _realtime = realtime;
 
   /// Invites looked up by code, to describe the space after joining (the
   /// accept response only has ids).
@@ -355,8 +370,113 @@ class DioSpacesRepository implements SpacesRepository {
     await _post('$path/read', {'message_id': newest});
   }
 
-  // TODO: subscribe over the realtime (Socket.IO) connection.
+  // --- Live updates -----------------------------------------------------
+
+  /// When `typing` was last sent, per conversation.
+  final Map<String, DateTime> _typingSentAt = {};
+
+  Stream<RealtimeEvent> _eventsIn(String conversationId) =>
+      (_realtime?.events ?? const Stream<RealtimeEvent>.empty()).where(
+        (e) => e.data['channel_id'] == conversationId,
+      );
+
   @override
-  Stream<List<String>> typingIn(String spaceId, String conversationId) =>
-      const Stream.empty();
+  Stream<MessageChange> messageChangesIn(
+    String spaceId,
+    String conversationId,
+  ) => _eventsIn(conversationId).expand((event) {
+    final data = event.data;
+    // Replies live in their thread; `thread:updated` covers the channel.
+    final isReply = data['parent_id'] != null;
+    switch (event.name) {
+      case 'message:new' when !isReply:
+        final message = messageFromApi(data);
+        _newestMessageIds[conversationId] = message.id;
+        return [MessageAdded(message)];
+      case 'message:updated' || 'message:deleted' when !isReply:
+        return [MessageEdited(messageFromApi(data))];
+      case 'thread:updated':
+        return [threadChangedFromApi(data)];
+      default:
+        return const <MessageChange>[];
+    }
+  });
+
+  @override
+  Stream<String> get conversationActivity =>
+      (_realtime?.events ?? const Stream<RealtimeEvent>.empty())
+          .where(
+            (e) => switch (e.name) {
+              'message:new' || 'message:updated' || 'message:deleted' => true,
+              // Read on another of this user's devices.
+              'channel:read' => e.data['user_id'] == _myId,
+              _ => false,
+            },
+          )
+          .map((e) => e.data['channel_id'] as String);
+
+  @override
+  Stream<void> get liveUpdatesResumed =>
+      _realtime?.reconnected ?? const Stream.empty();
+
+  @override
+  Stream<List<String>> typingIn(String spaceId, String conversationId) {
+    // name and expiry timer per user id.
+    final typing = <String, (String, Timer)>{};
+    StreamSubscription<RealtimeEvent>? events;
+    late final StreamController<List<String>> controller;
+
+    void publish() =>
+        controller.add([for (final (name, _) in typing.values) name]);
+
+    void stopped(String? userId) {
+      final entry = typing.remove(userId);
+      if (entry == null) return;
+      entry.$2.cancel();
+      publish();
+    }
+
+    void onEvent(RealtimeEvent event) {
+      switch (event.name) {
+        case 'typing':
+          final user = event.data['user'] as Json;
+          final id = user['id'] as String;
+          if (id == _myId) return;
+          typing[id]?.$2.cancel();
+          typing[id] = (
+            user['name'] as String,
+            Timer(typingTimeout, () => stopped(id)),
+          );
+          publish();
+        case 'message:new':
+          // Their message arrived: they've stopped typing.
+          stopped((event.data['sender'] as Json?)?['id'] as String?);
+      }
+    }
+
+    controller = StreamController<List<String>>(
+      onListen: () => events = _eventsIn(conversationId).listen(onEvent),
+      onCancel: () {
+        for (final (_, timer) in typing.values) {
+          timer.cancel();
+        }
+        return events?.cancel();
+      },
+    );
+    return controller.stream;
+  }
+
+  @override
+  void sendTyping(String spaceId, String conversationId) {
+    final realtime = _realtime;
+    if (realtime == null) return;
+    final now = DateTime.now();
+    final last = _typingSentAt[conversationId];
+    if (last != null && now.difference(last) < typingThrottle) return;
+    _typingSentAt[conversationId] = now;
+    realtime.emit('typing', {
+      'space_id': spaceId,
+      'channel_id': conversationId,
+    });
+  }
 }

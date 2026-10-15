@@ -416,4 +416,21 @@ class MockSpacesRepository implements SpacesRepository {
     // Someone is always mid-sentence in night-shift.
     return Stream.value(conversationId == 'c3' ? const ['Meena'] : const []);
   }
+
+  // No live updates in mock mode.
+
+  @override
+  Stream<MessageChange> messageChangesIn(
+    String spaceId,
+    String conversationId,
+  ) => const Stream.empty();
+
+  @override
+  Stream<String> get conversationActivity => const Stream.empty();
+
+  @override
+  Stream<void> get liveUpdatesResumed => const Stream.empty();
+
+  @override
+  void sendTyping(String spaceId, String conversationId) {}
 }

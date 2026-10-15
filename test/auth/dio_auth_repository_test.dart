@@ -83,6 +83,7 @@ void main() {
     auth = AuthInterceptor(
       storage,
       plainDio: Dio(options)..httpClientAdapter = adapter,
+      baseUrl: options.baseUrl,
     );
     final dio = Dio(options)
       ..httpClientAdapter = adapter
@@ -242,6 +243,54 @@ void main() {
         adapter.requests.where((r) => r.path == '/auth/refresh'),
         hasLength(1),
       );
+    });
+
+    test('a socket refresh during a REST 401 refreshes once', () async {
+      await saveTokens();
+      final (repo, adapter) = build((o) {
+        if (o.path == '/auth/refresh') {
+          return _json(200, {
+            'access_token': 'access-2',
+            'refresh_token': 'refresh-2',
+            'token_type': 'bearer',
+            'expires_in': 900,
+          });
+        }
+        return o.headers['Authorization'] == 'Bearer access-2'
+            ? _json(200, _user)
+            : _json(401, {
+                'error': {'code': 'invalid_token', 'message': 'x'},
+              });
+      });
+
+      final results = await Future.wait([
+        auth.refreshSession(),
+        repo.restoreSession(),
+      ]);
+
+      expect(results.first, isTrue);
+      expect(results.last, isNotNull);
+      expect(
+        adapter.requests.where((r) => r.path == '/auth/refresh'),
+        hasLength(1),
+      );
+      expect((await storage.read())!.accessToken, 'access-2');
+    });
+
+    test('a rejected socket refresh ends the session', () async {
+      await saveTokens();
+      final (repo, _) = build(
+        (_) => _json(401, {
+          'error': {'code': 'invalid_refresh_token', 'message': 'x'},
+        }),
+      );
+      var expired = 0;
+      repo.sessionExpired.listen((_) => expired++);
+
+      expect(await auth.refreshSession(), isFalse);
+      expect(await storage.read(), isNull);
+      await pumpEventQueue();
+      expect(expired, 1);
     });
 
     test('other failures throw and keep the tokens', () async {

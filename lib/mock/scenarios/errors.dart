@@ -6,8 +6,8 @@ import 'package:palvo/mock/mock_config.dart';
 const errors = MockScenario(
   name: 'errors',
   spaces: mockSpaces,
-  signInError: 'Invalid email or password',
-  signUpError: 'This setup code has expired',
+  signInError: 'rate_limited',
+  signUpError: 'signup_not_allowed',
   spacesError: "Couldn't load your spaces",
   createSpaceError: 'A space with this name already exists',
   inviteError: 'This invite code has expired',

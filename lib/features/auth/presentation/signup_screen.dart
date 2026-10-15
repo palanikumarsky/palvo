@@ -9,7 +9,6 @@ import 'package:palvo/core/widgets/custom_banner.dart';
 import 'package:palvo/core/widgets/custom_button.dart';
 import 'package:palvo/core/widgets/custom_text_form_field.dart';
 import 'package:palvo/features/auth/bloc/auth_bloc.dart';
-import 'package:palvo/features/shell/presentation/main_shell.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -42,7 +41,7 @@ class _SignupScreenState extends State<SignupScreen> {
     if (!_formKey.currentState!.validate()) return;
 
     context.read<AuthBloc>().add(
-      AuthSignUpRequested(
+      SignUpSubmitted(
         name: nameController.text.trim(),
         email: emailController.text.trim(),
         password: passwordController.text,
@@ -51,21 +50,16 @@ class _SignupScreenState extends State<SignupScreen> {
     );
   }
 
+  /// Success is handled at the app root, which replaces this whole stack
+  /// with the shell.
   void _onAuthStateChanged(BuildContext context, AuthState state) {
     // AuthBloc is app-wide; only react while this screen is on top.
     if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
 
-    if (state is AuthAuthenticated) {
-      // Clear the stack so the sign-in screen underneath is removed too.
-      Navigator.pushAndRemoveUntil(
-        context,
-        MaterialPageRoute(builder: (context) => const MainShell()),
-        (route) => false,
-      );
-    } else if (state is AuthFailure) {
+    if (state is SignInFailure) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(state.message)));
+        ..showSnackBar(SnackBar(content: Text(state.error.message)));
     }
   }
 
@@ -167,7 +161,7 @@ class _SignupScreenState extends State<SignupScreen> {
                   builder: (context, state) => CustomButton(
                     label: AppConstants.createAccount,
                     isBackgroundColor: true,
-                    isLoading: state is AuthLoading,
+                    isLoading: state is SignInInProgress,
                     onPressed: _onCreateAccount,
                   ),
                 ),

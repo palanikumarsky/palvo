@@ -14,6 +14,10 @@ class CustomTextFormField extends StatefulWidget {
   final TextStyle? style;
   final bool autocorrect;
   final bool isPassword;
+  final TextInputAction? textInputAction;
+  final Iterable<String>? autofillHints;
+  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onFieldSubmitted;
 
   const CustomTextFormField({
     super.key,
@@ -28,6 +32,10 @@ class CustomTextFormField extends StatefulWidget {
     this.style,
     this.autocorrect = true,
     this.isPassword = false,
+    this.textInputAction,
+    this.autofillHints,
+    this.onChanged,
+    this.onFieldSubmitted,
   });
 
   @override
@@ -60,6 +68,10 @@ class _CustomTextFormFieldState extends State<CustomTextFormField> {
               : widget.keyboardType,
           obscureText: _obscured,
           validator: widget.validator,
+          textInputAction: widget.textInputAction,
+          autofillHints: widget.autofillHints,
+          onChanged: widget.onChanged,
+          onFieldSubmitted: widget.onFieldSubmitted,
           onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
           inputFormatters: widget.inputFormatters,
           style: widget.style,

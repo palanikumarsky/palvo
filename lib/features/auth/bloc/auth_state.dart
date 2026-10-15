@@ -7,32 +7,37 @@ sealed class AuthState extends Equatable {
   List<Object?> get props => [];
 }
 
-final class AuthInitial extends AuthState {
-  const AuthInitial();
+/// Before [AppStarted] has finished. The splash screen shows.
+final class AuthUnknown extends AuthState {
+  const AuthUnknown();
 }
 
-final class AuthLoading extends AuthState {
-  const AuthLoading();
+final class Unauthenticated extends AuthState {
+  const Unauthenticated();
 }
 
-final class AuthAuthenticated extends AuthState {
+/// Sign in or sign up is running.
+final class SignInInProgress extends AuthState {
+  const SignInInProgress();
+}
+
+/// Sign in or sign up failed. Branch on [code], never on the message.
+final class SignInFailure extends AuthState {
+  final AuthException error;
+
+  const SignInFailure(this.error);
+
+  String get code => error.code;
+
+  @override
+  List<Object?> get props => [error.code, error.retryAfter];
+}
+
+final class Authenticated extends AuthState {
   final User user;
 
-  const AuthAuthenticated(this.user);
+  const Authenticated(this.user);
 
   @override
   List<Object?> get props => [user];
-}
-
-final class AuthUnauthenticated extends AuthState {
-  const AuthUnauthenticated();
-}
-
-final class AuthFailure extends AuthState {
-  final String message;
-
-  const AuthFailure(this.message);
-
-  @override
-  List<Object?> get props => [message];
 }

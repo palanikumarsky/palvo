@@ -7,23 +7,29 @@ sealed class AuthEvent extends Equatable {
   List<Object?> get props => [];
 }
 
-final class AuthSignInRequested extends AuthEvent {
+/// Sent once at launch to restore a saved session.
+final class AppStarted extends AuthEvent {
+  const AppStarted();
+}
+
+final class SignInSubmitted extends AuthEvent {
   final String email;
   final String password;
 
-  const AuthSignInRequested({required this.email, required this.password});
+  const SignInSubmitted({required this.email, required this.password});
 
+  // The password is left out so it never ends up in logs.
   @override
-  List<Object?> get props => [email, password];
+  List<Object?> get props => [email];
 }
 
-final class AuthSignUpRequested extends AuthEvent {
+final class SignUpSubmitted extends AuthEvent {
   final String name;
   final String email;
   final String password;
   final String setupCode;
 
-  const AuthSignUpRequested({
+  const SignUpSubmitted({
     required this.name,
     required this.email,
     required this.password,
@@ -31,9 +37,9 @@ final class AuthSignUpRequested extends AuthEvent {
   });
 
   @override
-  List<Object?> get props => [name, email, password, setupCode];
+  List<Object?> get props => [name, email];
 }
 
-final class AuthSignOutRequested extends AuthEvent {
-  const AuthSignOutRequested();
+final class SignOutRequested extends AuthEvent {
+  const SignOutRequested();
 }

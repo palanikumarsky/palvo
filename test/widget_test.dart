@@ -1,30 +1,69 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:palvo/app.dart';
+import 'package:palvo/core/network/dio_client.dart';
+import 'package:palvo/features/auth/presentation/signin_screen.dart';
+import 'package:palvo/features/shell/presentation/main_shell.dart';
+import 'package:palvo/features/splash/presentation/splash_screen.dart';
 import 'package:palvo/mock/repositories/mock_auth_repository.dart';
+import 'package:palvo/mock/scenarios/errors.dart';
+
+Future<void> _pumpApp(WidgetTester tester, MockAuthRepository repo) {
+  // Phone-sized, so the whole sign-in form fits.
+  tester.view.physicalSize = const Size(1170, 2532);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+  return tester.pumpWidget(
+    PalvoApp(
+      dio: DioClient.create(),
+      authRepository: repo,
+      minSplashDuration: const Duration(milliseconds: 100),
+    ),
+  );
+}
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(PalvoApp(authRepository: MockAuthRepository()));
+  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  testWidgets('splash → sign in → main shell', (tester) async {
+    await _pumpApp(tester, MockAuthRepository(delay: Duration.zero));
+    expect(find.byType(SplashScreen), findsOneWidget);
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(find.byType(SignInScreen), findsOneWidget);
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    // Prefilled with a fixture account in mock mode.
+    await tester.tap(find.text('Sign In'));
+    await tester.pumpAndSettle();
+    expect(find.byType(MainShell), findsOneWidget);
+    expect(find.byType(SignInScreen), findsNothing);
+  });
+
+  testWidgets('rate limit shows the box and disables the button', (
+    tester,
+  ) async {
+    await _pumpApp(
+      tester,
+      MockAuthRepository(scenario: errors, delay: Duration.zero),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Sign In'));
+    await tester.pump(const Duration(milliseconds: 10));
+    await tester.pump(const Duration(milliseconds: 10));
+    expect(
+      find.text('Too many attempts. Try again in 10 seconds.'),
+      findsOneWidget,
+    );
+    final button = find.ancestor(
+      of: find.text('Sign In'),
+      matching: find.byType(TextButton),
+    );
+    expect(tester.widget<TextButton>(button).onPressed, isNull);
+
+    await tester.pump(const Duration(seconds: 10));
+    expect(find.textContaining('Too many attempts'), findsNothing);
+    expect(tester.widget<TextButton>(button).onPressed, isNotNull);
   });
 }

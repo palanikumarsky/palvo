@@ -24,6 +24,7 @@ import 'package:palvo/features/profile/data/spaces_route.dart';
 import 'package:palvo/features/profile/models/space.dart';
 import 'package:palvo/features/profile/widgets/profile_section.dart';
 import 'package:palvo/mock/fixtures/home.dart';
+import 'package:palvo/mock/mock_config.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -57,7 +58,8 @@ class _HomeScreenState extends State<HomeScreen> {
       context,
       spaces: spaces,
       current: current,
-      unreadCounts: mockSpaceUnreadCounts,
+      // TODO: real per-space unread counts once the API provides them.
+      unreadCounts: MockConfig.enabled ? mockSpaceUnreadCounts : const {},
       onJoinWithCode: () {
         Navigator.of(context).pop(); // close the switcher first
         _joinSpace();

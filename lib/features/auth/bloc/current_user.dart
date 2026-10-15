@@ -7,7 +7,7 @@ import 'package:palvo/features/auth/bloc/auth_bloc.dart';
 String? currentUserIdOf(BuildContext context) {
   try {
     final state = context.read<AuthBloc>().state;
-    return state is AuthAuthenticated ? state.user.id : null;
+    return state is Authenticated ? state.user.id : null;
   } on ProviderNotFoundException {
     return null;
   }

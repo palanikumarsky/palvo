@@ -1,7 +1,9 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:palvo/core/constants/app_constants.dart';
 import 'package:palvo/core/widgets/custom_bottom_nav_bar.dart';
+import 'package:palvo/features/auth/bloc/current_user.dart';
 import 'package:palvo/features/dms/bloc/direct_messages_cubit.dart';
 import 'package:palvo/features/dms/presentation/dms_screen.dart';
 import 'package:palvo/features/home/presentation/home_screen.dart';
@@ -25,14 +27,22 @@ class _MainShellState extends State<MainShell> {
 
   // Created here so it only exists while signed in, and so the shell can
   // read it for the tab badges.
-  final SpacesRepository _repository = MockConfig.enabled
-      ? MockSpacesRepository()
-      : DioSpacesRepository();
+  late final SpacesRepository _repository;
 
   /// Conversations, shared by Home, the DMs tab and the DMs badge.
-  late final DirectMessagesCubit _directMessages = DirectMessagesCubit(
-    _repository,
-  )..load();
+  late final DirectMessagesCubit _directMessages;
+
+  @override
+  void initState() {
+    super.initState();
+    _repository = MockConfig.enabled
+        ? MockSpacesRepository()
+        : DioSpacesRepository(
+            context.read<Dio>(),
+            currentUserId: currentUserIdOf(context),
+          );
+    _directMessages = DirectMessagesCubit(_repository)..load();
+  }
 
   // IndexedStack keeps each tab's state alive when switching.
   final List<Widget> _pages = const [

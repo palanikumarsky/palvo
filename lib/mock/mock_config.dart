@@ -9,10 +9,12 @@ class MockScenario {
   final String name;
   final List<Space> Function() spaces;
 
-  /// When set, the matching call throws with this message instead of
-  /// succeeding.
+  /// When set, sign in / sign up throw an AuthException with this code.
   final String? signInError;
   final String? signUpError;
+
+  /// When set, the matching call throws with this message instead of
+  /// succeeding.
   final String? spacesError;
   final String? createSpaceError;
   final String? inviteError;

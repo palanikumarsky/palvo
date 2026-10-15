@@ -202,6 +202,7 @@ class AppConstants {
   static const String alreadyHaveAccount = "Already have an account?";
   static const String dontHaveAccount = "Don't have an account?";
   static const String newToPalvo = "New to Palvo?";
+  static const String wakingUpServer = "Waking up the server…";
 
   // Form field labels
   static const String name = "Name";

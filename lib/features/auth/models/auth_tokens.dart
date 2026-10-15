@@ -30,6 +30,26 @@ class AuthTokens extends Equatable {
     );
   }
 
+  /// What [TokenStorage] writes. Keeps the absolute [expiresAt], since
+  /// [expiresIn] is relative to when the tokens were issued.
+  Map<String, dynamic> toJson() => {
+    'access_token': accessToken,
+    'refresh_token': refreshToken,
+    'token_type': tokenType,
+    'expires_in': expiresIn,
+    'expires_at': expiresAt.toIso8601String(),
+  };
+
+  factory AuthTokens.fromStorage(Map<String, dynamic> json) {
+    return AuthTokens(
+      accessToken: json['access_token'] as String,
+      refreshToken: json['refresh_token'] as String,
+      tokenType: json['token_type'] as String,
+      expiresIn: json['expires_in'] as int,
+      expiresAt: DateTime.parse(json['expires_at'] as String),
+    );
+  }
+
   bool get isExpired => DateTime.now().isAfter(expiresAt);
 
   /// Value for the `Authorization` header, e.g. `Bearer <token>`.

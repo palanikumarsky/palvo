@@ -1,0 +1,111 @@
+name: Build APK
+
+run-name: ${{ inputs.run_name }}
+
+# Manual only: never runs on push or pull request.
+on:
+  workflow_dispatch:
+    inputs:
+      run_name:
+        description: Name for this build
+        required: true
+        type: string
+
+# One build at a time across the repo. A new run waits for the current one
+# instead of cancelling it.
+concurrency:
+  group: build-apk
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      # Always build main, whichever branch the run was started from.
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      # .env is gitignored, so build it from the repository variable. The value
+      # goes through an env var and fails fast if the variable is missing.
+      - name: Create .env
+        env:
+          API_BASE_URL: ${{ vars.API_BASE_URL }}
+        run: |
+          if [ -z "$API_BASE_URL" ]; then
+            echo "::error::Repository variable API_BASE_URL is not set."
+            exit 1
+          fi
+          printf 'API_BASE_URL=%s\n' "$API_BASE_URL" > .env
+
+      - run: flutter pub get
+
+      - run: flutter analyze
+
+      - run: flutter test --dart-define-from-file=.env
+
+      # USE_MOCKS defaults to true in code, so the APK would ship on mock data
+      # without this. It is added only after the tests because some widget
+      # tests rely on mock mode.
+      - name: Use the real API in the APK
+        run: echo 'USE_MOCKS=false' >> .env
+
+      # No keystore: release builds use Flutter's default debug signing,
+      # which is fine for demo installs.
+      - run: flutter build apk --release --dart-define-from-file=.env
+
+      # run_name is user input, so it is read from an env var rather than
+      # interpolated into the script. The slug keeps only [A-Za-z0-9._-],
+      # squeezes repeated dashes, caps at 60 chars and trims edge dashes.
+      - name: Rename APK
+        id: apk
+        env:
+          RUN_NAME: ${{ inputs.run_name }}
+        run: |
+          slug=$(printf '%s' "$RUN_NAME" \
+            | LC_ALL=C tr -c 'A-Za-z0-9._-' '-' \
+            | tr -s '-' \
+            | cut -c1-60 \
+            | sed -E 's/^-+//; s/-+$//')
+          [ -n "$slug" ] || slug=build
+          sha=$(git rev-parse --short HEAD)
+          name="palvo-${slug}-${sha}.apk"
+          mv build/app/outputs/flutter-apk/app-release.apk "$name"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.apk.outputs.name }}
+          path: ${{ steps.apk.outputs.name }}
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Job summary
+        env:
+          RUN_NAME: ${{ inputs.run_name }}
+          SHA: ${{ steps.apk.outputs.sha }}
+          APK: ${{ steps.apk.outputs.name }}
+        run: |
+          {
+            echo "### APK build"
+            echo ""
+            echo "- **Run name:** $RUN_NAME"
+            echo "- **Commit (main):** \`$SHA\`"
+            echo "- **APK:** \`$APK\`"
+          } >> "$GITHUB_STEP_SUMMARY"

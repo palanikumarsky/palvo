@@ -89,9 +89,9 @@ const _prakash = ('a0000000-0000-4000-8000-000000000031', 'Prakash N');
                 'reply_count': 3,
                 'last_reply_at': at(8, 31),
                 'recent_repliers': [
-                  {'id': _ravi.$1, 'name': _ravi.$2},
-                  {'id': _karthik.$1, 'name': _karthik.$2},
                   {'id': _anita.$1, 'name': _anita.$2},
+                  {'id': _karthik.$1, 'name': _karthik.$2},
+                  {'id': _ravi.$1, 'name': _ravi.$2},
                 ],
               },
             },
@@ -206,5 +206,52 @@ const _prakash = ('a0000000-0000-4000-8000-000000000031', 'Prakash N');
       );
     default: // conversations started this session start empty
       return (const [], now);
+  }
+}
+
+/// The replies in [parentId]'s thread, oldest first, and the `seq` the user
+/// has read up to (null when they don't follow it). Lines up with the thread
+/// summaries above.
+(List<ChannelMessage>, int?) mockThreadReplies(String parentId) {
+  final today = DateTime.now();
+  DateTime at(int hour, int minute) =>
+      DateTime(today.year, today.month, today.day, hour, minute).toUtc();
+  ChannelMessage reply(
+    int seq,
+    (String, String) who,
+    String text,
+    DateTime sentAt,
+  ) => ChannelMessage(
+    id: '$parentId-r$seq',
+    parentId: parentId,
+    seq: seq,
+    authorId: who.$1,
+    authorName: who.$2,
+    text: text,
+    sentAt: sentAt,
+  );
+
+  switch (parentId) {
+    case 'c3-1': // Ravi replied first; Karthik and Anita are unread.
+      return (
+        [
+          reply(
+            1,
+            _ravi,
+            'Friday works for me, I can take the late slot.',
+            at(8, 10),
+          ),
+          reply(
+            2,
+            _karthik,
+            "I'm off Friday, can do Saturday instead.",
+            at(8, 18),
+          ),
+          reply(3, _anita, 'Thanks both, updating the board now.', at(8, 31)),
+        ],
+        1,
+      );
+    default:
+      return (const [], null);
   }
 }

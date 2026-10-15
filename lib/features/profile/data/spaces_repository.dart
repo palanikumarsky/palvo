@@ -6,6 +6,7 @@ import 'package:palvo/features/members/models/join_request.dart';
 import 'package:palvo/features/members/models/space_member.dart';
 import 'package:palvo/features/profile/models/space.dart';
 import 'package:palvo/features/profile/models/space_invite.dart';
+import 'package:palvo/features/threads/models/thread.dart';
 
 /// Contract for the signed-in user's spaces. Screens depend only on this, so
 /// the mock and real (dio) implementations can be swapped freely.
@@ -110,6 +111,50 @@ abstract class SpacesRepository {
   /// Marks everything in [conversationId] as read.
   Future<void> markRead(String spaceId, String conversationId);
 
+  // Threads are one level deep, under a top-level message ([parentId]) in
+  // a channel or DM ([conversationId]).
+
+  /// [parentId] and all of its replies.
+  Future<ThreadPage> getThread(
+    String spaceId,
+    String conversationId,
+    String parentId,
+  );
+
+  /// Replies in [parentId]'s thread. Replying follows the thread.
+  Future<ChannelMessage> sendReply(
+    String spaceId,
+    String conversationId,
+    String parentId,
+    String text,
+  );
+
+  /// Follows [parentId]'s thread; the replies already in it count as read.
+  Future<ThreadFollowState> followThread(
+    String spaceId,
+    String conversationId,
+    String parentId,
+  );
+
+  Future<void> unfollowThread(
+    String spaceId,
+    String conversationId,
+    String parentId,
+  );
+
+  /// Marks [parentId]'s thread read up to reply [seq] (never backwards).
+  /// Changes nothing for a thread the user doesn't follow, so it's also how
+  /// to find out whether they do.
+  Future<ThreadFollowState> markThreadRead(
+    String spaceId,
+    String parentId,
+    int seq,
+  );
+
+  /// Threads the user follows that have replies, across all their spaces,
+  /// most recent reply first.
+  Future<List<ThreadSummary>> getThreads();
+
   /// Names of people currently typing in [conversationId].
   Stream<List<String>> typingIn(String spaceId, String conversationId);
 
@@ -117,10 +162,19 @@ abstract class SpacesRepository {
 
   /// New, edited and deleted messages in [conversationId], and changes to
   /// their threads, as they happen.
-  Stream<MessageChange> messageChangesIn(
+  Stream<MessageChange> messageChangesIn(String spaceId, String conversationId);
+
+  /// Replies to [parentId] as they're posted, edited and deleted, edits to
+  /// [parentId] itself, and changes to its reply count.
+  Stream<MessageChange> threadChangesIn(
     String spaceId,
     String conversationId,
+    String parentId,
   );
+
+  /// Fires whenever a reply is posted, edited or deleted anywhere the user
+  /// can see, so the followed threads may have changed.
+  Stream<void> get threadActivity;
 
   /// The conversation id whenever something in it may have changed its
   /// preview or unread count.

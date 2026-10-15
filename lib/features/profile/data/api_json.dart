@@ -5,6 +5,7 @@ import 'package:palvo/features/members/models/invite_code.dart';
 import 'package:palvo/features/members/models/join_request.dart';
 import 'package:palvo/features/members/models/space_member.dart';
 import 'package:palvo/features/profile/models/space.dart';
+import 'package:palvo/features/threads/models/thread.dart';
 
 /// Builds the app's models from palvo-api responses (`/api/v1`).
 ///
@@ -127,6 +128,8 @@ ChannelMessage messageFromApi(Json json) {
     sentAt: _date(json['created_at']),
     edited: json['edited_at'] != null,
     deleted: json['deleted_at'] != null,
+    parentId: json['parent_id'] as String?,
+    seq: json['seq'] as int? ?? 0,
     replyCount: json['reply_count'] as int? ?? 0,
     lastReplyAt: _dateOrNull(json['last_reply_at']),
     replyAuthorIds: [for (final r in repliers) r['id'] as String],
@@ -144,6 +147,29 @@ ThreadChanged threadChangedFromApi(Json json) {
     lastReplyAt: _dateOrNull(json['last_reply_at']),
     replyAuthorIds: [for (final r in repliers) r['id'] as String],
     replyAuthorNames: [for (final r in repliers) r['name'] as String],
+  );
+}
+
+/// `ThreadStateOut`, from following a thread or marking it read.
+ThreadFollowState threadStateFromApi(Json json) => ThreadFollowState(
+  following: json['following'] as bool? ?? false,
+  unreadReplies: json['unread_replies'] as int? ?? 0,
+);
+
+/// `ThreadOut` from `GET /spaces/{space_id}/threads`.
+ThreadSummary threadSummaryFromApi(Json json, String spaceId) {
+  final channel = json['channel'] as Json;
+  return ThreadSummary(
+    spaceId: spaceId,
+    channelId: channel['id'] as String,
+    channelName: channel['name'] as String,
+    isDirect: channel['is_direct'] as bool? ?? false,
+    parent: messageFromApi(json['parent'] as Json),
+    latestReplies: [
+      for (final r in json['latest_replies'] as List<dynamic>)
+        messageFromApi(r as Json),
+    ],
+    unreadReplies: json['unread_replies'] as int? ?? 0,
   );
 }
 

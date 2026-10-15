@@ -175,16 +175,18 @@ class AppConstants {
   static const String onlyAdminsCanPostIn = "Only admins can post in";
 
   // Threads
-  static const String comingSoon = "Coming soon";
-  static const String threadsComingTitle = "Threads are on the way";
-  static const String threadsComingBody =
-      "We're still building this. Soon you'll be able to follow replies here without scrolling through every channel.";
-  static const String threadsPointReplies =
-      "Every thread you've started or replied to, in one place";
-  static const String threadsPointFollow =
-      "Follow a thread to hear about new replies";
-  static const String threadsPointUnread =
-      "Unread replies show first, so nothing gets missed";
+  static const String thread = "Thread";
+  static const String replyInThread = "Reply in thread";
+  static const String replyHint = "Reply…";
+  static const String follow = "Follow";
+  static const String following = "Following";
+  static const String followThread = "Follow thread";
+  static const String unfollowThread = "Unfollow thread";
+  static const String noRepliesYet = "No replies yet. Start the thread below.";
+  static const String noThreadsTitle = "No threads yet";
+  static const String noThreadsBody =
+      "Reply to a message, or long-press it and reply in its thread. Threads you're in show up here, with unread replies first.";
+  static const String directMessageTitle = "Direct message";
 
   // Actions
   static const String signIn = "Sign In";

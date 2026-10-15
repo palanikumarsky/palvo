@@ -11,6 +11,7 @@ import 'package:palvo/features/members/models/join_request.dart';
 import 'package:palvo/features/members/models/space_member.dart';
 import 'package:palvo/features/profile/models/space.dart';
 import 'package:palvo/features/profile/models/space_invite.dart';
+import 'package:palvo/features/threads/models/thread.dart';
 import 'package:palvo/mock/fixtures/conversation_messages.dart';
 import 'package:palvo/mock/fixtures/channels.dart';
 import 'package:palvo/mock/fixtures/direct_messages.dart';
@@ -421,6 +422,189 @@ class MockSpacesRepository implements SpacesRepository {
     }
   }
 
+  // Thread replies by parent id (oldest first), and the threads the user
+  // follows, by parent id. Seeded on first access.
+  final Map<String, List<ChannelMessage>> _replies = {};
+  Map<String, _Follow>? _followed;
+  int _nextSeq = 1000;
+
+  List<ChannelMessage> _repliesOf(String parentId) => _replies.putIfAbsent(
+    parentId,
+    () => List.of(mockThreadReplies(parentId).$1),
+  );
+
+  Map<String, _Follow> get _follows {
+    if (_followed != null) return _followed!;
+    // The fixture thread is followed in the first space the user can open.
+    final space = scenario
+        .spaces()
+        .where((s) => s.status == SpaceStatus.verified)
+        .firstOrNull;
+    final readSeq = mockThreadReplies('c3-1').$2;
+    return _followed = {
+      if (space != null && readSeq != null)
+        'c3-1': _Follow(space.id, 'c3', readSeq),
+    };
+  }
+
+  ChannelMessage _parentOf(String conversationId, String parentId) {
+    final parent = _messagesOf(
+      conversationId,
+    ).where((m) => m.id == parentId).firstOrNull;
+    if (parent == null) throw const SpacesException('Message not found');
+    return parent;
+  }
+
+  ThreadFollowState _stateOf(String parentId) {
+    final follow = _follows[parentId];
+    if (follow == null) return const ThreadFollowState(following: false);
+    final unread = _repliesOf(parentId).where(
+      (r) =>
+          r.seq > follow.readSeq &&
+          !r.deleted &&
+          r.authorId != mockCurrentUserId,
+    );
+    return ThreadFollowState(following: true, unreadReplies: unread.length);
+  }
+
+  @override
+  Future<ThreadPage> getThread(
+    String spaceId,
+    String conversationId,
+    String parentId,
+  ) async {
+    await Future.delayed(delay);
+
+    final error = scenario.messagesError;
+    if (error != null) throw SpacesException(error);
+    return ThreadPage(
+      parent: _parentOf(conversationId, parentId),
+      replies: List.of(_repliesOf(parentId)),
+    );
+  }
+
+  @override
+  Future<ChannelMessage> sendReply(
+    String spaceId,
+    String conversationId,
+    String parentId,
+    String text,
+  ) async {
+    await Future.delayed(delay);
+
+    final error = scenario.sendMessageError;
+    if (error != null) throw SpacesException(error);
+
+    final members = await _membersOf(spaceId);
+    final me = members.firstWhere((m) => m.userId == mockCurrentUserId);
+    final now = DateTime.now().toUtc();
+    final reply = ChannelMessage(
+      id: 'mock-reply-${now.microsecondsSinceEpoch}',
+      parentId: parentId,
+      seq: _nextSeq++,
+      authorId: me.userId,
+      authorName: me.name,
+      text: text,
+      sentAt: now,
+    );
+    final replies = _repliesOf(parentId)..add(reply);
+
+    // Update the parent's summary, like the server does.
+    final messages = _messagesOf(conversationId);
+    final index = messages.indexWhere((m) => m.id == parentId);
+    if (index != -1) {
+      final repliers = <String, String>{};
+      for (final r in replies.reversed.where((r) => !r.deleted)) {
+        repliers.putIfAbsent(r.authorId, () => r.authorName);
+      }
+      final top = repliers.entries.take(3);
+      messages[index] = messages[index].withThread(
+        ThreadChanged(
+          messageId: parentId,
+          replyCount: replies.where((r) => !r.deleted).length,
+          lastReplyAt: now,
+          replyAuthorIds: [for (final e in top) e.key],
+          replyAuthorNames: [for (final e in top) e.value],
+        ),
+      );
+    }
+    // Replying follows the thread and reads it.
+    _follows[parentId] = _Follow(spaceId, conversationId, reply.seq);
+    return reply;
+  }
+
+  @override
+  Future<ThreadFollowState> followThread(
+    String spaceId,
+    String conversationId,
+    String parentId,
+  ) async {
+    await Future.delayed(delay);
+    _parentOf(conversationId, parentId); // Not found, like the API.
+    final latest = _repliesOf(parentId).fold(0, (a, r) => max(a, r.seq));
+    _follows[parentId] = _Follow(spaceId, conversationId, latest);
+    return _stateOf(parentId);
+  }
+
+  @override
+  Future<void> unfollowThread(
+    String spaceId,
+    String conversationId,
+    String parentId,
+  ) async {
+    await Future.delayed(delay);
+    _follows.remove(parentId);
+  }
+
+  @override
+  Future<ThreadFollowState> markThreadRead(
+    String spaceId,
+    String parentId,
+    int seq,
+  ) async {
+    await Future.delayed(delay);
+    final follow = _follows[parentId];
+    if (follow != null && seq > follow.readSeq) {
+      _follows[parentId] = _Follow(follow.spaceId, follow.conversationId, seq);
+    }
+    return _stateOf(parentId);
+  }
+
+  @override
+  Future<List<ThreadSummary>> getThreads() async {
+    await Future.delayed(delay);
+
+    final spaceIds = {
+      for (final s in [...scenario.spaces(), ..._created])
+        if (s.status == SpaceStatus.verified) s.id,
+    };
+    final threads = <ThreadSummary>[];
+    for (final MapEntry(key: parentId, value: follow) in _follows.entries) {
+      final replies = _repliesOf(parentId);
+      if (!spaceIds.contains(follow.spaceId) || replies.isEmpty) continue;
+      final channel = _channelsOf(
+        follow.spaceId,
+      ).where((c) => c.id == follow.conversationId).firstOrNull;
+      final dm = _dmIndex(follow.conversationId);
+      final visible = replies.where((r) => !r.deleted).toList();
+      threads.add(
+        ThreadSummary(
+          spaceId: follow.spaceId,
+          channelId: follow.conversationId,
+          channelName:
+              channel?.name ?? (dm == -1 ? '' : _directMessages[dm].name),
+          isDirect: dm != -1,
+          parent: _parentOf(follow.conversationId, parentId),
+          latestReplies: visible.sublist(
+            (visible.length - 2).clamp(0, visible.length),
+          ),
+          unreadReplies: _stateOf(parentId).unreadReplies,
+        ),
+      );
+    }
+    return threads..sort(ThreadSummary.byRecent);
+  }
+
   @override
   Stream<List<String>> typingIn(String spaceId, String conversationId) {
     // Someone is always mid-sentence in night-shift.
@@ -436,6 +620,16 @@ class MockSpacesRepository implements SpacesRepository {
   ) => const Stream.empty();
 
   @override
+  Stream<MessageChange> threadChangesIn(
+    String spaceId,
+    String conversationId,
+    String parentId,
+  ) => const Stream.empty();
+
+  @override
+  Stream<void> get threadActivity => const Stream.empty();
+
+  @override
   Stream<String> get conversationActivity => const Stream.empty();
 
   @override
@@ -443,4 +637,13 @@ class MockSpacesRepository implements SpacesRepository {
 
   @override
   void sendTyping(String spaceId, String conversationId) {}
+}
+
+/// A followed thread: where it is, and the reply `seq` read up to.
+class _Follow {
+  final String spaceId;
+  final String conversationId;
+  final int readSeq;
+
+  const _Follow(this.spaceId, this.conversationId, this.readSeq);
 }

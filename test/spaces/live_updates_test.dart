@@ -115,12 +115,71 @@ void main() {
 
     realtime
       ..push('message:new', _message('m1', channel: 'dm1'))
+      // Replies don't change previews or unread counts.
+      ..push('message:new', _message('r1', channel: 'dm1', parentId: 'm1'))
       ..push('channel:read', {'channel_id': 'c1', 'user_id': 'someone-else'})
       ..push('channel:read', {'channel_id': 'c2', 'user_id': _me})
       ..push('typing', {'channel_id': 'c3', 'user': _user('u2', 'Meena')});
     await pumpEventQueue();
 
     expect(ids, ['dm1', 'c2']);
+    await sub.cancel();
+  });
+
+  test(
+    'threadChangesIn maps replies, parent edits and thread updates',
+    () async {
+      final (repo, realtime) = _build();
+      final changes = <MessageChange>[];
+      final sub = repo.threadChangesIn('s1', 'c1', 'm1').listen(changes.add);
+
+      realtime
+        ..push('message:new', _message('r1', parentId: 'm1'))
+        // Another thread, a top-level message, and another channel.
+        ..push('message:new', _message('r2', parentId: 'm9'))
+        ..push('message:new', _message('m2'))
+        ..push('message:new', _message('r3', channel: 'c2', parentId: 'm1'))
+        ..push('message:updated', _message('r1', parentId: 'm1', body: 'fixed'))
+        ..push('message:updated', _message('m1', body: 'parent edited'))
+        ..push('thread:updated', {
+          'space_id': 's1',
+          'channel_id': 'c1',
+          'message_id': 'm1',
+          'reply_count': 1,
+          'last_reply_at': '2026-10-14T09:01:00Z',
+          'reply_participants': [_user('u2', 'Meena')],
+        })
+        ..push('thread:updated', {
+          'channel_id': 'c1',
+          'message_id': 'm9',
+          'reply_count': 4,
+        });
+      await pumpEventQueue();
+
+      expect(changes, hasLength(4));
+      final added = (changes[0] as MessageAdded).message;
+      expect((added.id, added.parentId), ('r1', 'm1'));
+      expect((changes[1] as MessageEdited).message.text, 'fixed');
+      expect((changes[2] as MessageEdited).message.text, 'parent edited');
+      expect((changes[3] as ThreadChanged).replyCount, 1);
+      await sub.cancel();
+    },
+  );
+
+  test('threadActivity fires for replies and thread updates only', () async {
+    final (repo, realtime) = _build();
+    var count = 0;
+    final sub = repo.threadActivity.listen((_) => count++);
+
+    realtime
+      ..push('message:new', _message('m1'))
+      ..push('message:new', _message('r1', parentId: 'm1'))
+      ..push('message:deleted', _message('r1', parentId: 'm1'))
+      ..push('thread:updated', {'channel_id': 'c1', 'message_id': 'm1'})
+      ..push('typing', {'channel_id': 'c1', 'user': _user('u2', 'Meena')});
+    await pumpEventQueue();
+
+    expect(count, 3);
     await sub.cancel();
   });
 

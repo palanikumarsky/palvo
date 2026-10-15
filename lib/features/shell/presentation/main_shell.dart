@@ -13,6 +13,7 @@ import 'package:palvo/features/home/presentation/home_screen.dart';
 import 'package:palvo/features/profile/data/dio_spaces_repository.dart';
 import 'package:palvo/features/profile/data/spaces_repository.dart';
 import 'package:palvo/features/profile/presentation/profile_screen.dart';
+import 'package:palvo/features/threads/bloc/threads_cubit.dart';
 import 'package:palvo/features/threads/presentation/threads_screen.dart';
 import 'package:palvo/mock/mock_config.dart';
 import 'package:palvo/mock/repositories/mock_spaces_repository.dart';
@@ -38,6 +39,9 @@ class _MainShellState extends State<MainShell> {
   /// Conversations, shared by Home, the DMs tab and the DMs badge.
   late final DirectMessagesCubit _directMessages;
 
+  /// Followed threads, shared by the Threads tab and its badge.
+  late final ThreadsCubit _threads;
+
   @override
   void initState() {
     super.initState();
@@ -52,6 +56,7 @@ class _MainShellState extends State<MainShell> {
       );
     }
     _directMessages = DirectMessagesCubit(_repository)..load();
+    _threads = ThreadsCubit(_repository)..load();
   }
 
   RealtimeConnection? _connectRealtime() {
@@ -80,6 +85,7 @@ class _MainShellState extends State<MainShell> {
   @override
   void dispose() {
     _directMessages.close();
+    _threads.close();
     _realtime?.close();
     super.dispose();
   }
@@ -88,16 +94,22 @@ class _MainShellState extends State<MainShell> {
   Widget build(BuildContext context) {
     return RepositoryProvider<SpacesRepository>.value(
       value: _repository,
-      child: BlocProvider<DirectMessagesCubit>.value(
-        value: _directMessages,
+      child: MultiBlocProvider(
+        providers: [
+          BlocProvider<DirectMessagesCubit>.value(value: _directMessages),
+          BlocProvider<ThreadsCubit>.value(value: _threads),
+        ],
         child: BlocBuilder<DirectMessagesCubit, DirectMessagesState>(
           buildWhen: (a, b) => a.unreadConversations != b.unreadConversations,
-          builder: (context, state) => Scaffold(
-            body: IndexedStack(index: _currentIndex, children: _pages),
-            bottomNavigationBar: CustomBottomNavBar(
-              items: _items(state.unreadConversations),
-              currentIndex: _currentIndex,
-              onTap: (index) => setState(() => _currentIndex = index),
+          builder: (context, dms) => BlocBuilder<ThreadsCubit, ThreadsState>(
+            buildWhen: (a, b) => a.unreadThreads != b.unreadThreads,
+            builder: (context, threads) => Scaffold(
+              body: IndexedStack(index: _currentIndex, children: _pages),
+              bottomNavigationBar: CustomBottomNavBar(
+                items: _items(dms.unreadConversations, threads.unreadThreads),
+                currentIndex: _currentIndex,
+                onTap: (index) => setState(() => _currentIndex = index),
+              ),
             ),
           ),
         ),
@@ -105,17 +117,17 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
-  // TODO: badge Threads once threads exist.
-  List<BottomNavItem> _items(int unreadConversations) => [
+  List<BottomNavItem> _items(int unreadConversations, int unreadThreads) => [
     const BottomNavItem(icon: Icons.home_outlined, label: AppConstants.home),
     BottomNavItem(
       icon: Icons.chat_bubble_outline,
       label: AppConstants.dms,
       badgeCount: unreadConversations,
     ),
-    const BottomNavItem(
+    BottomNavItem(
       icon: Icons.forum_outlined,
       label: AppConstants.threads,
+      badgeCount: unreadThreads,
     ),
     const BottomNavItem(icon: Icons.person_outline, label: AppConstants.you),
   ];

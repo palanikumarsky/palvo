@@ -13,11 +13,16 @@ import 'package:palvo/features/profile/data/api_json.dart';
 import 'package:palvo/features/profile/data/spaces_repository.dart';
 import 'package:palvo/features/profile/models/space.dart';
 import 'package:palvo/features/profile/models/space_invite.dart';
+import 'package:palvo/features/threads/models/thread.dart';
 
 /// Real backend implementation, against `/api/v1`. The access token is
 /// attached by the AuthInterceptor on [_dio]. Live updates come from
 /// [_realtime], when given.
 class DioSpacesRepository implements SpacesRepository {
+  /// The most the API returns per page of replies or threads.
+  static const replyPageSize = 100;
+  static const threadsPageSize = 50;
+
   /// Someone shows as typing this long after their last `typing` event.
   static const typingTimeout = Duration(seconds: 5);
 
@@ -381,6 +386,111 @@ class DioSpacesRepository implements SpacesRepository {
     await _post('$path/read', {'message_id': newest});
   }
 
+  // --- Threads ----------------------------------------------------------
+
+  String _threadPath(String spaceId, String conversationId, String parentId) =>
+      '${_channelPath(spaceId, conversationId)}/messages/$parentId';
+
+  @override
+  Future<ThreadPage> getThread(
+    String spaceId,
+    String conversationId,
+    String parentId,
+  ) async {
+    final path = '${_threadPath(spaceId, conversationId, parentId)}/replies';
+    final replies = <ChannelMessage>[];
+    Json page;
+    var afterSeq = 0;
+    // Replies come by `seq`, a page at a time; threads are short, so load
+    // them all.
+    do {
+      page = await _getObject(
+        path,
+        query: {'after_seq': afterSeq, 'limit': replyPageSize},
+      );
+      replies.addAll([
+        for (final r in page['items'] as List<dynamic>)
+          messageFromApi(r as Json),
+      ]);
+      afterSeq = page['next_after_seq'] as int? ?? afterSeq;
+    } while (page['has_more'] == true);
+
+    // Edits move a reply's `seq`, so show them by when they were sent.
+    replies.sort((a, b) => a.sentAt.compareTo(b.sentAt));
+    return ThreadPage(
+      parent: messageFromApi(page['parent'] as Json),
+      replies: replies,
+    );
+  }
+
+  @override
+  Future<ChannelMessage> sendReply(
+    String spaceId,
+    String conversationId,
+    String parentId,
+    String text,
+  ) async {
+    final json = await _post(
+      '${_channelPath(spaceId, conversationId)}/messages',
+      {'body': text, 'parent_id': parentId},
+    );
+    return messageFromApi(json);
+  }
+
+  @override
+  Future<ThreadFollowState> followThread(
+    String spaceId,
+    String conversationId,
+    String parentId,
+  ) async {
+    final json = await _post(
+      '${_threadPath(spaceId, conversationId, parentId)}/follow',
+    );
+    return threadStateFromApi(json);
+  }
+
+  @override
+  Future<void> unfollowThread(
+    String spaceId,
+    String conversationId,
+    String parentId,
+  ) => _send(
+    () => _dio.delete<void>(
+      '${_threadPath(spaceId, conversationId, parentId)}/follow',
+    ),
+  );
+
+  @override
+  Future<ThreadFollowState> markThreadRead(
+    String spaceId,
+    String parentId,
+    int seq,
+  ) async {
+    final json = await _post('/spaces/$spaceId/threads/$parentId/read', {
+      'last_read_reply_seq': seq,
+    });
+    return threadStateFromApi(json);
+  }
+
+  @override
+  Future<List<ThreadSummary>> getThreads() async {
+    // The API lists threads per space.
+    // TODO: only the most recent page per space; page further on scroll.
+    final spaces = await getMySpaces();
+    final perSpace = await Future.wait([
+      for (final space in spaces)
+        _getObject(
+          '/spaces/${space.id}/threads',
+          query: {'limit': threadsPageSize},
+        ),
+    ]);
+    return [
+      for (final (i, page) in perSpace.indexed)
+        for (final t in page['items'] as List<dynamic>)
+          threadSummaryFromApi(t as Json, spaces[i].id),
+    ]..sort(ThreadSummary.byRecent);
+  }
+
   // --- Live updates -----------------------------------------------------
 
   /// When `typing` was last sent, per conversation.
@@ -414,11 +524,49 @@ class DioSpacesRepository implements SpacesRepository {
   });
 
   @override
+  Stream<MessageChange> threadChangesIn(
+    String spaceId,
+    String conversationId,
+    String parentId,
+  ) => _eventsIn(conversationId).expand((event) {
+    final data = event.data;
+    final isReply = data['parent_id'] == parentId;
+    switch (event.name) {
+      case 'message:new' when isReply:
+        return [MessageAdded(messageFromApi(data))];
+      case 'message:updated' || 'message:deleted'
+          when isReply || data['id'] == parentId:
+        return [MessageEdited(messageFromApi(data))];
+      case 'thread:updated' when data['message_id'] == parentId:
+        return [threadChangedFromApi(data)];
+      default:
+        return const <MessageChange>[];
+    }
+  });
+
+  @override
+  Stream<void> get threadActivity =>
+      (_realtime?.events ?? const Stream<RealtimeEvent>.empty())
+          .where(
+            (e) => switch (e.name) {
+              'thread:updated' => true,
+              'message:new' ||
+              'message:updated' ||
+              'message:deleted' => e.data['parent_id'] != null,
+              _ => false,
+            },
+          )
+          .map((_) {});
+
+  @override
   Stream<String> get conversationActivity =>
       (_realtime?.events ?? const Stream<RealtimeEvent>.empty())
           .where(
             (e) => switch (e.name) {
-              'message:new' || 'message:updated' || 'message:deleted' => true,
+              // Replies don't change previews or unread counts.
+              'message:new' ||
+              'message:updated' ||
+              'message:deleted' => e.data['parent_id'] == null,
               // Read on another of this user's devices.
               'channel:read' => e.data['user_id'] == _myId,
               _ => false,

@@ -10,101 +10,119 @@ class MessageTile extends StatelessWidget {
   final ChannelMessage message;
   final VoidCallback? onOpenThread;
 
-  const MessageTile({super.key, required this.message, this.onOpenThread});
+  /// E.g. to offer "Reply in thread".
+  final VoidCallback? onLongPress;
+
+  /// Whether to show the reply count under the message. Off at the top of
+  /// its own thread.
+  final bool showThread;
+
+  const MessageTile({
+    super.key,
+    required this.message,
+    this.onOpenThread,
+    this.onLongPress,
+    this.showThread = true,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Opacity(
-        opacity: message.pending ? 0.6 : 1,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            CircleAvatar(
-              radius: 20,
-              backgroundColor: message.authorColor,
-              child: Text(
-                message.authorInitial,
-                style: const TextStyle(
-                  color: AppColors.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
+    return InkWell(
+      onLongPress: onLongPress,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: Opacity(
+          opacity: message.pending ? 0.6 : 1,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              CircleAvatar(
+                radius: 20,
+                backgroundColor: message.authorColor,
+                child: Text(
+                  message.authorInitial,
+                  style: const TextStyle(
+                    color: AppColors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          message.authorName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            color: context.palette.textPrimary,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            message.authorName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: context.palette.textPrimary,
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 8),
+                        const SizedBox(width: 8),
+                        Text(
+                          message.pending
+                              ? AppConstants.sending
+                              : clockTime(message.sentAt),
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: context.palette.textMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    if (message.deleted)
                       Text(
-                        message.pending
-                            ? AppConstants.sending
-                            : clockTime(message.sentAt),
+                        AppConstants.messageWasDeleted,
                         style: TextStyle(
-                          fontSize: 13,
+                          fontSize: 16,
+                          fontStyle: FontStyle.italic,
                           color: context.palette.textMuted,
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  if (message.deleted)
-                    Text(
-                      AppConstants.messageWasDeleted,
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontStyle: FontStyle.italic,
-                        color: context.palette.textMuted,
-                      ),
-                    )
-                  else
-                    Text.rich(
-                      TextSpan(
-                        text: message.text ?? '',
-                        children: [
-                          if (message.edited)
-                            TextSpan(
-                              text: ' ${AppConstants.edited}',
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: context.palette.textMuted,
+                      )
+                    else
+                      Text.rich(
+                        TextSpan(
+                          text: message.text ?? '',
+                          children: [
+                            if (message.edited)
+                              TextSpan(
+                                text: ' ${AppConstants.edited}',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: context.palette.textMuted,
+                                ),
                               ),
-                            ),
-                        ],
+                          ],
+                        ),
+                        style: TextStyle(
+                          fontSize: 17,
+                          height: 1.4,
+                          color: context.palette.textPrimary,
+                        ),
                       ),
-                      style: TextStyle(
-                        fontSize: 17,
-                        height: 1.4,
-                        color: context.palette.textPrimary,
-                      ),
-                    ),
-                  if (message.replyCount > 0 && !message.deleted) ...[
-                    const SizedBox(height: 8),
-                    _ThreadChip(message: message, onTap: onOpenThread),
+                    if (showThread &&
+                        message.replyCount > 0 &&
+                        !message.deleted) ...[
+                      const SizedBox(height: 8),
+                      _ThreadChip(message: message, onTap: onOpenThread),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

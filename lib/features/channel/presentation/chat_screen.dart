@@ -11,12 +11,15 @@ import 'package:palvo/features/channel/models/channel_message.dart';
 import 'package:palvo/features/channel/widgets/message_composer.dart';
 import 'package:palvo/features/channel/widgets/message_dividers.dart';
 import 'package:palvo/features/channel/widgets/message_tile.dart';
+import 'package:palvo/features/channel/widgets/read_only_note.dart';
 import 'package:palvo/features/channel/widgets/typing_indicator.dart';
 import 'package:palvo/features/dms/bloc/direct_messages_cubit.dart';
 import 'package:palvo/features/home/models/channel.dart';
 import 'package:palvo/features/home/models/direct_message.dart';
 import 'package:palvo/features/profile/data/spaces_repository.dart';
+import 'package:palvo/features/profile/data/spaces_route.dart';
 import 'package:palvo/features/profile/models/space.dart';
+import 'package:palvo/features/threads/presentation/thread_screen.dart';
 
 /// A conversation, channel or DM: history (paged as you scroll up), unread
 /// marker, typing indicator and composer.
@@ -438,6 +441,43 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+  Future<void> _openThread(ChannelMessage message) async {
+    await Navigator.of(context).push(
+      spacesRoute<void>(
+        context,
+        ThreadScreen(
+          spaceId: widget.space.id,
+          conversationId: _id,
+          parentId: message.id,
+          conversationLabel: widget.title,
+          parent: message,
+          canPost: widget.canPost,
+          readOnlyNote: widget.readOnlyNote,
+        ),
+      ),
+    );
+    // Reply counts may have changed while the thread covered this screen.
+    if (mounted) unawaited(_catchUp());
+  }
+
+  Future<void> _showMessageActions(ChannelMessage message) async {
+    final reply = await showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: context.palette.surface,
+      builder: (context) => SafeArea(
+        child: ListTile(
+          leading: Icon(Icons.reply_outlined, color: context.palette.primary),
+          title: Text(
+            AppConstants.replyInThread,
+            style: TextStyle(color: context.palette.textPrimary),
+          ),
+          onTap: () => Navigator.of(context).pop(true),
+        ),
+      ),
+    );
+    if (reply == true && mounted) unawaited(_openThread(message));
+  }
+
   /// Rows oldest first: day dividers, the "New" line, and messages.
   List<Widget> _rows() {
     final rows = <Widget>[];
@@ -463,8 +503,10 @@ class _ChatScreenState extends State<ChatScreen> {
         MessageTile(
           key: ValueKey(message.id),
           message: message,
-          // TODO: open the thread.
-          onOpenThread: () {},
+          onOpenThread: () => _openThread(message),
+          onLongPress: message.pending || message.deleted
+              ? null
+              : () => _showMessageActions(message),
         ),
       );
     }
@@ -615,22 +657,7 @@ class _ChatScreenState extends State<ChatScreen> {
               onSend: _send,
             )
           else
-            Container(
-              width: double.infinity,
-              color: context.palette.surface,
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-              child: SafeArea(
-                top: false,
-                child: Text(
-                  widget.readOnlyNote ?? '',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 15,
-                    color: context.palette.textMuted,
-                  ),
-                ),
-              ),
-            ),
+            ReadOnlyNote(text: widget.readOnlyNote ?? ''),
         ],
       ),
     );

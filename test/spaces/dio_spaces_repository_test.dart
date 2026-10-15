@@ -62,22 +62,27 @@ Map<String, dynamic> _space(String id, String name) => {
   'status': 'verified',
 };
 
-Map<String, dynamic> _message(String id, String createdAt, {Object? sender}) =>
-    {
-      'id': id,
-      'seq': 1,
-      'space_id': 's1',
-      'channel_id': 'c1',
-      'sender': sender ?? _peer,
-      'body': 'hi $id',
-      'created_at': createdAt,
-      'edited_at': null,
-      'deleted_at': null,
-      'parent_id': null,
-      'reply_count': 0,
-      'last_reply_at': null,
-      'reply_participants': [],
-    };
+Map<String, dynamic> _message(
+  String id,
+  String createdAt, {
+  Object? sender,
+  String? parentId,
+  int seq = 1,
+}) => {
+  'id': id,
+  'seq': seq,
+  'space_id': 's1',
+  'channel_id': 'c1',
+  'sender': sender ?? _peer,
+  'body': 'hi $id',
+  'created_at': createdAt,
+  'edited_at': null,
+  'deleted_at': null,
+  'parent_id': parentId,
+  'reply_count': 0,
+  'last_reply_at': null,
+  'reply_participants': [],
+};
 
 Map<String, dynamic> _member(String id, String userId, String status) => {
   'id': id,
@@ -262,6 +267,101 @@ void main() {
       await repo.markRead('s1', 'c1');
 
       expect(api.requests.last.data, {'message_id': 'm3'});
+    });
+  });
+
+  group('threads', () {
+    test('getThread shows replies by time, not by seq', () async {
+      final (repo, api) = _build({
+        'GET /spaces/s1/channels/c1/messages/p1/replies': {
+          'parent': _message('p1', '2026-10-10T09:00:00Z'),
+          // By seq: r1 was edited after r2 was sent, so it comes last.
+          'items': [
+            _message('r2', '2026-10-10T09:02:00Z', parentId: 'p1', seq: 5),
+            _message('r1', '2026-10-10T09:01:00Z', parentId: 'p1', seq: 7),
+          ],
+          'has_more': false,
+          'next_after_seq': 7,
+        },
+      });
+
+      final thread = await repo.getThread('s1', 'c1', 'p1');
+
+      expect(thread.parent.id, 'p1');
+      expect(thread.replies.map((r) => r.id), ['r1', 'r2']);
+      expect(thread.replies.first.parentId, 'p1');
+      expect(thread.replies.first.seq, 7);
+      expect(api.requests.single.queryParameters['after_seq'], 0);
+    });
+
+    test('sendReply posts with parent_id', () async {
+      final (repo, api) = _build({
+        'POST /spaces/s1/channels/c1/messages': _message(
+          'r1',
+          '2026-10-10T09:01:00Z',
+          parentId: 'p1',
+        ),
+      });
+
+      final reply = await repo.sendReply('s1', 'c1', 'p1', 'On it');
+
+      expect(api.requests.single.data, {'body': 'On it', 'parent_id': 'p1'});
+      expect(reply.parentId, 'p1');
+    });
+
+    test('markThreadRead sends the seq and reads the follow state', () async {
+      final (repo, api) = _build({
+        'POST /spaces/s1/threads/p1/read': {
+          'space_id': 's1',
+          'channel_id': 'c1',
+          'message_id': 'p1',
+          'following': true,
+          'last_read_reply_seq': 9,
+          'unread_replies': 0,
+        },
+      });
+
+      final state = await repo.markThreadRead('s1', 'p1', 9);
+
+      expect(api.requests.single.data, {'last_read_reply_seq': 9});
+      expect(state.following, isTrue);
+      expect(state.unreadReplies, 0);
+    });
+
+    test('getThreads combines every space, most recent reply first', () async {
+      Map<String, dynamic> thread(String id, String lastReplyAt, int unread) =>
+          {
+            'parent': {
+              ..._message(id, '2026-10-10T08:00:00Z'),
+              'reply_count': 2,
+              'last_reply_at': lastReplyAt,
+            },
+            'latest_replies': [
+              _message('$id-r', lastReplyAt, parentId: id, sender: _peer),
+            ],
+            'unread_replies': unread,
+            'last_read_reply_seq': 1,
+            'channel': {'id': 'c1', 'name': 'general', 'is_direct': false},
+          };
+      final (repo, _) = _build({
+        'GET /me/spaces': [_space('s1', 'One'), _space('s2', 'Two')],
+        'GET /spaces/s1/threads': {
+          'items': [thread('p1', '2026-10-10T09:00:00Z', 0)],
+          'next_cursor': null,
+        },
+        'GET /spaces/s2/threads': {
+          'items': [thread('p2', '2026-10-10T10:00:00Z', 3)],
+          'next_cursor': null,
+        },
+      });
+
+      final threads = await repo.getThreads();
+
+      expect(threads.map((t) => t.parent.id), ['p2', 'p1']);
+      expect(threads.first.spaceId, 's2');
+      expect(threads.first.unreadReplies, 3);
+      expect(threads.first.channelName, 'general');
+      expect(threads.first.latestReplies.single.text, 'hi p2-r');
     });
   });
 

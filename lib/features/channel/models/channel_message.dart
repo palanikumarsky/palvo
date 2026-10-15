@@ -14,6 +14,13 @@ class ChannelMessage extends Equatable {
   final bool edited;
   final bool deleted;
 
+  /// Set on thread replies: the id of the message they reply to.
+  final String? parentId;
+
+  /// The API's change sequence: increases, and is bumped again on every edit
+  /// or delete. Thread read markers are kept in it. 0 when unknown.
+  final int seq;
+
   /// Thread summary: how many replies, when the last one came, and who
   /// replied (most recent first, a few at most).
   final int replyCount;
@@ -32,6 +39,8 @@ class ChannelMessage extends Equatable {
     required this.sentAt,
     this.edited = false,
     this.deleted = false,
+    this.parentId,
+    this.seq = 0,
     this.replyCount = 0,
     this.lastReplyAt,
     this.replyAuthorIds = const [],
@@ -51,6 +60,8 @@ class ChannelMessage extends Equatable {
       sentAt: DateTime.parse(json['sent_at'] as String),
       edited: json['edited'] as bool? ?? false,
       deleted: json['deleted'] as bool? ?? false,
+      parentId: json['parent_id'] as String?,
+      seq: json['seq'] as int? ?? 0,
       replyCount: thread?['reply_count'] as int? ?? 0,
       lastReplyAt: thread?['last_reply_at'] == null
           ? null
@@ -69,6 +80,8 @@ class ChannelMessage extends Equatable {
     sentAt: sentAt,
     edited: edited,
     deleted: deleted,
+    parentId: parentId,
+    seq: seq,
     replyCount: thread.replyCount,
     lastReplyAt: thread.lastReplyAt,
     replyAuthorIds: thread.replyAuthorIds,
@@ -89,6 +102,8 @@ class ChannelMessage extends Equatable {
     sentAt,
     edited,
     deleted,
+    parentId,
+    seq,
     replyCount,
     lastReplyAt,
     replyAuthorIds,

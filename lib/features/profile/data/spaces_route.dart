@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:palvo/features/dms/bloc/direct_messages_cubit.dart';
 import 'package:palvo/features/profile/data/spaces_repository.dart';
+import 'package:palvo/features/threads/bloc/threads_cubit.dart';
 
 /// A route for [screen] that can still read the [SpacesRepository] and, when
-/// there is one, the [DirectMessagesCubit].
+/// there are ones, the [DirectMessagesCubit] and [ThreadsCubit].
 ///
-/// Both are provided in MainShell, below the app's navigator, so pushed
+/// They're provided in MainShell, below the app's navigator, so pushed
 /// routes can't see them unless they're handed along like this.
 MaterialPageRoute<T> spacesRoute<T>(
   BuildContext context,
@@ -14,20 +15,29 @@ MaterialPageRoute<T> spacesRoute<T>(
   bool fullscreenDialog = false,
 }) {
   final repository = context.read<SpacesRepository>();
-  DirectMessagesCubit? directMessages;
-  try {
-    directMessages = context.read<DirectMessagesCubit>();
-  } on ProviderNotFoundException {
-    // Screens opened outside the shell (e.g. in tests) work without it.
-  }
+  // Screens opened outside the shell (e.g. in tests) work without them.
+  final directMessages = _readOrNull<DirectMessagesCubit>(context);
+  final threads = _readOrNull<ThreadsCubit>(context);
 
   return MaterialPageRoute<T>(
     fullscreenDialog: fullscreenDialog,
     builder: (_) {
-      final child = RepositoryProvider.value(value: repository, child: screen);
-      return directMessages == null
-          ? child
-          : BlocProvider.value(value: directMessages, child: child);
+      Widget child = RepositoryProvider.value(value: repository, child: screen);
+      if (directMessages != null) {
+        child = BlocProvider.value(value: directMessages, child: child);
+      }
+      if (threads != null) {
+        child = BlocProvider.value(value: threads, child: child);
+      }
+      return child;
     },
   );
+}
+
+T? _readOrNull<T>(BuildContext context) {
+  try {
+    return context.read<T>();
+  } on ProviderNotFoundException {
+    return null;
+  }
 }

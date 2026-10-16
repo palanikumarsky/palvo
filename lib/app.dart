@@ -10,6 +10,7 @@ import 'package:palvo/features/auth/data/auth_repository.dart';
 import 'package:palvo/features/auth/presentation/signin_screen.dart';
 import 'package:palvo/features/shell/presentation/main_shell.dart';
 import 'package:palvo/features/splash/presentation/splash_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// The top-level screen for each auth state.
 enum _Destination { splash, signIn, shell }
@@ -31,6 +32,10 @@ class PalvoApp extends StatefulWidget {
   final AuthInterceptor? auth;
   final AuthRepository authRepository;
 
+  /// Where app settings like the theme are saved. Null in tests, where they
+  /// aren't kept.
+  final SharedPreferences? prefs;
+
   /// How long the splash animation plays at launch, at least.
   final Duration minSplashDuration;
 
@@ -39,6 +44,7 @@ class PalvoApp extends StatefulWidget {
     required this.dio,
     this.auth,
     required this.authRepository,
+    this.prefs,
     this.minSplashDuration = const Duration(seconds: 3),
   });
 
@@ -87,7 +93,9 @@ class _PalvoAppState extends State<PalvoApp> {
               minSplashDuration: widget.minSplashDuration,
             )..add(const AppStarted()),
           ),
-          BlocProvider<ThemeCubit>(create: (_) => ThemeCubit()),
+          BlocProvider<ThemeCubit>(
+            create: (_) => ThemeCubit(prefs: widget.prefs),
+          ),
         ],
         child: BlocBuilder<ThemeCubit, ThemeMode>(
           builder: (context, themeMode) => MaterialApp(

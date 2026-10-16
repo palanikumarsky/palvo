@@ -6,6 +6,7 @@ import 'package:palvo/features/auth/data/auth_repository.dart';
 import 'package:palvo/features/auth/data/dio_auth_repository.dart';
 import 'package:palvo/mock/mock_config.dart';
 import 'package:palvo/mock/repositories/mock_auth_repository.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
 
@@ -15,6 +16,9 @@ Future<void> main() async {
   final tokenStorage = TokenStorage();
   // Before anything reads the tokens, so a reinstall starts signed out.
   await tokenStorage.clearIfFreshInstall();
+
+  // Loaded before the first frame so the saved theme shows from the start.
+  final prefs = await SharedPreferences.getInstance();
 
   final auth = AuthInterceptor(tokenStorage);
   final dio = DioClient.create(auth: auth);
@@ -27,5 +31,12 @@ Future<void> main() async {
           sessionExpired: auth.sessionExpired,
         );
 
-  runApp(PalvoApp(dio: dio, auth: auth, authRepository: authRepository));
+  runApp(
+    PalvoApp(
+      dio: dio,
+      auth: auth,
+      authRepository: authRepository,
+      prefs: prefs,
+    ),
+  );
 }

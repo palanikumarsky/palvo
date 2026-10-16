@@ -1,9 +1,24 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-/// App-wide System / Light / Dark preference.
+/// App-wide System / Light / Dark preference, saved across launches.
 class ThemeCubit extends Cubit<ThemeMode> {
-  ThemeCubit() : super(ThemeMode.system);
+  static const _key = 'theme_mode';
 
-  void setMode(ThemeMode mode) => emit(mode);
+  final SharedPreferences? _prefs;
+
+  /// Starts from the saved choice in [prefs]. Without [prefs] (tests) the
+  /// choice starts at System and lasts only until the app closes.
+  ThemeCubit({SharedPreferences? prefs}) : _prefs = prefs, super(_saved(prefs));
+
+  static ThemeMode _saved(SharedPreferences? prefs) =>
+      ThemeMode.values.asNameMap()[prefs?.getString(_key)] ?? ThemeMode.system;
+
+  void setMode(ThemeMode mode) {
+    emit(mode);
+    if (_prefs case final prefs?) unawaited(prefs.setString(_key, mode.name));
+  }
 }

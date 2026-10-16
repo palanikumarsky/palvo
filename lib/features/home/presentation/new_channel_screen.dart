@@ -491,11 +491,13 @@ class _Suggestions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: context.palette.surface,
+    // A Material, not a decorated Container, so ListTile ink splashes paint
+    // on the card instead of underneath its background.
+    return Material(
+      color: context.palette.surface,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: context.palette.border),
+        side: BorderSide(color: context.palette.border),
       ),
       clipBehavior: Clip.antiAlias,
       child: matches.isEmpty

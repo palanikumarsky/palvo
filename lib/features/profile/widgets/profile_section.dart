@@ -40,27 +40,31 @@ class ProfileSection extends StatelessWidget {
             ],
           ),
         ),
-        Container(
-          width: double.infinity,
-          decoration: BoxDecoration(
-            color: context.palette.surface,
+        // A Material, not a decorated Container, so row ink splashes paint
+        // on the card instead of underneath its background.
+        Material(
+          color: context.palette.surface,
+          shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: context.palette.cardBorder),
+            side: BorderSide(color: context.palette.cardBorder),
           ),
           // Clip so row ink splashes respect the rounded corners.
           clipBehavior: Clip.antiAlias,
-          child: Column(
-            children: [
-              for (int i = 0; i < children.length; i++) ...[
-                if (i > 0)
-                  Divider(
-                    height: 1,
-                    thickness: 1,
-                    color: context.palette.border,
-                  ),
-                children[i],
+          child: SizedBox(
+            width: double.infinity,
+            child: Column(
+              children: [
+                for (int i = 0; i < children.length; i++) ...[
+                  if (i > 0)
+                    Divider(
+                      height: 1,
+                      thickness: 1,
+                      color: context.palette.border,
+                    ),
+                  children[i],
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ],

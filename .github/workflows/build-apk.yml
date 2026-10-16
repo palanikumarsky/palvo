@@ -17,8 +17,9 @@ concurrency:
   group: build-apk
   cancel-in-progress: false
 
+# write is needed to create the GitHub Release and its tag.
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -88,6 +89,7 @@ jobs:
           mv build/app/outputs/flutter-apk/app-release.apk "$name"
           echo "name=$name" >> "$GITHUB_OUTPUT"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "full_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -95,6 +97,20 @@ jobs:
           path: ${{ steps.apk.outputs.name }}
           retention-days: 30
           if-no-files-found: error
+
+      # Every run cuts an actual GitHub Release with the APK attached. A
+      # release needs a tag, so gh creates build-<run number> on the built
+      # main commit; the run number keeps it unique across runs.
+      - name: Create GitHub Release with APK attached
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: build-${{ github.run_number }}
+          TITLE: ${{ inputs.run_name }}
+          TARGET: ${{ steps.apk.outputs.full_sha }}
+          APK: ${{ steps.apk.outputs.name }}
+        run: |
+          gh release create "$TAG" "$APK" \
+            --target "$TARGET" --title "$TITLE" --generate-notes
 
       - name: Job summary
         env:

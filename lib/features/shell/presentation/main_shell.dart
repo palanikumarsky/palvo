@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:palvo/core/config/api_config.dart';
 import 'package:palvo/core/constants/app_constants.dart';
 import 'package:palvo/core/network/auth_interceptor.dart';
@@ -118,17 +119,17 @@ class _MainShellState extends State<MainShell> {
   }
 
   List<BottomNavItem> _items(int unreadConversations, int unreadThreads) => [
-    const BottomNavItem(icon: Icons.home_outlined, label: AppConstants.home),
+    const BottomNavItem(icon: LucideIcons.house, label: AppConstants.home),
     BottomNavItem(
-      icon: Icons.chat_bubble_outline,
+      icon: LucideIcons.messageCircle,
       label: AppConstants.dms,
       badgeCount: unreadConversations,
     ),
     BottomNavItem(
-      icon: Icons.forum_outlined,
+      icon: LucideIcons.messagesSquare,
       label: AppConstants.threads,
       badgeCount: unreadThreads,
     ),
-    const BottomNavItem(icon: Icons.person_outline, label: AppConstants.you),
+    const BottomNavItem(icon: LucideIcons.user, label: AppConstants.you),
   ];
 }

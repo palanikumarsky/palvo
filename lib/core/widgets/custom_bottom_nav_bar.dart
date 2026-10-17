@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:palvo/core/theme/app_palette.dart';
 
 class BottomNavItem {
@@ -28,15 +29,26 @@ class CustomBottomNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    return Container(
-      decoration: BoxDecoration(
-        color: palette.surface,
-        border: Border(top: BorderSide(color: palette.border)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 72,
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+        child: Container(
+          height: 76,
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: palette.surface,
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(color: palette.border),
+            boxShadow: [
+              BoxShadow(
+                color: palette.shadow,
+                blurRadius: 24,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
           child: Row(
             children: List.generate(items.length, (index) {
               return Expanded(
@@ -70,34 +82,52 @@ class _NavBarButton extends StatelessWidget {
     final palette = context.palette;
     final color = selected ? palette.primary : palette.textSecondary;
 
-    return InkResponse(
-      onTap: onTap,
-      radius: 36,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Icon(item.icon, size: 28, color: color),
-              if (item.badgeCount > 0)
-                Positioned(
-                  top: -8,
-                  right: -12,
-                  child: _Badge(count: item.badgeCount),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 2),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(20),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOut,
+            decoration: BoxDecoration(
+              // fade the same hue out; lerping to Colors.transparent (black)
+              // flashes grey on the tab being deselected
+              color: selected
+                  ? palette.primarySoft
+                  : palette.primarySoft.withValues(alpha: 0),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Icon(item.icon, size: 26, color: color),
+                    if (item.badgeCount > 0)
+                      Positioned(
+                        top: -6,
+                        right: -12,
+                        child: _Badge(count: item.badgeCount),
+                      ),
+                  ],
                 ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            item.label,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-              color: color,
+                const SizedBox(height: 4),
+                Text(
+                  item.label,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 13,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    color: color,
+                  ),
+                ),
+              ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }

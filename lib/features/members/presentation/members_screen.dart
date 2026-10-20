@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:palvo/core/theme/app_palette.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:palvo/core/widgets/custom_button.dart';
+import 'package:palvo/core/widgets/field_styles.dart';
+import 'package:palvo/core/widgets/page_header.dart';
 import 'package:palvo/core/constants/app_constants.dart';
 import 'package:palvo/features/members/models/join_request.dart';
 import 'package:palvo/features/members/models/space_member.dart';
@@ -196,21 +200,6 @@ class _MembersScreenState extends State<MembersScreen> {
     ];
   }
 
-  Widget _sectionLabel(String text) {
-    return Padding(
-      padding: const EdgeInsets.only(left: 4, bottom: 8),
-      child: Text(
-        text.toUpperCase(),
-        style: TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 1,
-          color: context.palette.textMuted,
-        ),
-      ),
-    );
-  }
-
   Widget _message(String text) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 32),
@@ -227,7 +216,7 @@ class _MembersScreenState extends State<MembersScreen> {
   List<Widget> _buildRequests(List<JoinRequest> requests) {
     if (requests.isEmpty) return [_message(AppConstants.noRequests)];
     return [
-      _sectionLabel(AppConstants.waitingForVerification),
+      const SectionLabel(AppConstants.waitingForVerification),
       for (final request in requests)
         Padding(
           padding: const EdgeInsets.only(bottom: 16),
@@ -278,16 +267,12 @@ class _MembersScreenState extends State<MembersScreen> {
           children: [for (final m in others) tile(m)],
         ),
       if (_canManage) ...[
-        const SizedBox(height: 16),
+        const SizedBox(height: 14),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Text(
+          child: FieldMessage(
             AppConstants.removeMemberFooter,
-            style: TextStyle(
-              fontSize: 14,
-              height: 1.4,
-              color: context.palette.textMuted,
-            ),
+            icon: LucideIcons.info,
           ),
         ),
       ],
@@ -305,108 +290,70 @@ class _MembersScreenState extends State<MembersScreen> {
 
     return Scaffold(
       backgroundColor: context.palette.background,
-      appBar: AppBar(
-        backgroundColor: context.palette.surface,
-        surfaceTintColor: context.palette.surface,
-        scrolledUnderElevation: 0,
-        toolbarHeight: 80,
-        titleSpacing: 0,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back_ios_new,
-            size: 20,
-            color: context.palette.textPrimary,
-          ),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
           children: [
-            Text(
-              AppConstants.members,
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w700,
-                color: context.palette.textPrimary,
-              ),
+            PageHeader(
+              title: AppConstants.members,
+              subtitle: subtitle,
+              trailing: _canManage
+                  ? CustomButton.primary(
+                      icon: LucideIcons.plus,
+                      label: AppConstants.invite,
+                      height: 44,
+                      expand: false,
+                      onPressed: () => Navigator.of(context).push(
+                        spacesRoute<void>(
+                          context,
+                          InvitesScreen(
+                            space: widget.space,
+                            startWithNewCode: true,
+                          ),
+                        ),
+                      ),
+                    )
+                  : null,
             ),
-            Text(
-              subtitle,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 15, color: context.palette.textMuted),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                children: [
+                  if (_canManage) ...[
+                    SegmentedTabs(
+                      selectedIndex: _tab,
+                      onChanged: (index) => setState(() => _tab = index),
+                      tabs: [
+                        SegmentedTab(
+                          label: AppConstants.requests,
+                          badgeCount: requests?.length ?? 0,
+                        ),
+                        SegmentedTab(
+                          label: AppConstants.members,
+                          trailing: members == null
+                              ? null
+                              : '${members.length}',
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+                  ],
+                  if (_loadError != null)
+                    _message(_loadError!)
+                  else if (!loaded)
+                    const Padding(
+                      padding: EdgeInsets.all(32),
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  else if (_tab == 0)
+                    ..._buildRequests(requests)
+                  else
+                    ..._buildMembers(members),
+                ],
+              ),
             ),
           ],
         ),
-        actions: [
-          if (_canManage)
-            Padding(
-              padding: const EdgeInsets.only(right: 16),
-              child: FilledButton.icon(
-                onPressed: () => Navigator.of(context).push(
-                  spacesRoute<void>(
-                    context,
-                    InvitesScreen(space: widget.space, startWithNewCode: true),
-                  ),
-                ),
-                style: FilledButton.styleFrom(
-                  backgroundColor: context.palette.primary,
-                  minimumSize: const Size(0, 48),
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  textStyle: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                icon: const Icon(Icons.add, size: 22),
-                label: const Text(AppConstants.invite),
-              ),
-            ),
-        ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Divider(
-            height: 1,
-            thickness: 1,
-            color: context.palette.border,
-          ),
-        ),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
-        children: [
-          if (_canManage) ...[
-            SegmentedTabs(
-              selectedIndex: _tab,
-              onChanged: (index) => setState(() => _tab = index),
-              tabs: [
-                SegmentedTab(
-                  label: AppConstants.requests,
-                  badgeCount: requests?.length ?? 0,
-                ),
-                SegmentedTab(
-                  label: AppConstants.members,
-                  trailing: members == null ? null : '${members.length}',
-                ),
-              ],
-            ),
-            const SizedBox(height: 24),
-          ],
-          if (_loadError != null)
-            _message(_loadError!)
-          else if (!loaded)
-            const Padding(
-              padding: EdgeInsets.all(32),
-              child: Center(child: CircularProgressIndicator()),
-            )
-          else if (_tab == 0)
-            ..._buildRequests(requests)
-          else
-            ..._buildMembers(members),
-        ],
       ),
     );
   }

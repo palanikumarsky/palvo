@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:palvo/core/theme/app_palette.dart';
 import 'package:palvo/features/home/models/channel.dart';
 import 'package:palvo/features/home/widgets/unread_badge.dart';
@@ -10,22 +11,28 @@ class ChannelTile extends StatelessWidget {
   const ChannelTile({super.key, required this.channel, this.onTap});
 
   IconData get _icon => channel.isPrivate
-      ? Icons.lock_outline
+      ? LucideIcons.lock
       : channel.adminsOnlyPost
-      ? Icons.campaign_outlined
-      : Icons.tag;
+      ? LucideIcons.megaphone
+      : LucideIcons.hash;
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final unread = channel.unreadCount > 0;
 
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
         child: Row(
           children: [
-            Icon(_icon, size: 22, color: context.palette.textSecondary),
+            // Unread channels darken the icon along with the name.
+            Icon(
+              _icon,
+              size: 18,
+              color: unread ? palette.textPrimary : palette.textMuted,
+            ),
             const SizedBox(width: 16),
             Expanded(
               child: Text(
@@ -33,9 +40,9 @@ class ChannelTile extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: unread ? FontWeight.w700 : FontWeight.w400,
-                  color: context.palette.textPrimary,
+                  fontSize: 15,
+                  fontWeight: unread ? FontWeight.w800 : FontWeight.w500,
+                  color: unread ? palette.textPrimary : palette.textSecondary,
                 ),
               ),
             ),

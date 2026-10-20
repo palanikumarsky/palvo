@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:palvo/core/widgets/page_header.dart';
 import 'package:palvo/core/theme/app_palette.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:palvo/core/constants/app_constants.dart';
@@ -73,7 +75,7 @@ class ChatScreen extends StatefulWidget {
       conversationId: channel.id,
       title: channel.isPrivate ? channel.name : '# ${channel.name}',
       titleLeading: channel.isPrivate
-          ? const Icon(Icons.lock_outline, size: 20)
+          ? const Icon(LucideIcons.lock, size: 16)
           : null,
       subtitle: '${space.name} · $kind',
       composerHint: 'Message #${channel.name}',
@@ -466,7 +468,10 @@ class _ChatScreenState extends State<ChatScreen> {
       backgroundColor: context.palette.surface,
       builder: (context) => SafeArea(
         child: ListTile(
-          leading: Icon(Icons.reply_outlined, color: context.palette.primary),
+          leading: Icon(
+            LucideIcons.messagesSquare,
+            color: context.palette.accent,
+          ),
           title: Text(
             AppConstants.replyInThread,
             style: TextStyle(color: context.palette.textPrimary),
@@ -556,15 +561,33 @@ class _ChatScreenState extends State<ChatScreen> {
           // Very top of the list.
           return Padding(
             padding: const EdgeInsets.all(16),
-            child: Center(
-              child: Text(
-                _hasMore ? AppConstants.loadingOlder : widget.startOfHistory,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: context.palette.textMuted,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (_hasMore) ...[
+                  SizedBox(
+                    width: 12,
+                    height: 12,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 1.5,
+                      color: context.palette.textMuted,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                Flexible(
+                  child: Text(
+                    _hasMore
+                        ? AppConstants.loadingOlder
+                        : widget.startOfHistory,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: context.palette.textMuted,
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
           );
         }
@@ -577,68 +600,15 @@ class _ChatScreenState extends State<ChatScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: context.palette.background,
-      appBar: AppBar(
-        backgroundColor: context.palette.surface,
-        surfaceTintColor: context.palette.surface,
-        scrolledUnderElevation: 0,
-        toolbarHeight: 72,
-        titleSpacing: 0,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back_ios_new,
-            size: 20,
-            color: context.palette.textPrimary,
-          ),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                if (widget.titleLeading != null)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: widget.titleLeading,
-                  ),
-                Flexible(
-                  child: Text(
-                    widget.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      color: context.palette.textPrimary,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            Text(
-              widget.subtitle,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 14, color: context.palette.textMuted),
-            ),
-          ],
-        ),
-        actions: [
-          IconButton(
-            tooltip: AppConstants.channelInfo,
-            // TODO: open channel details.
-            onPressed: () {},
-            icon: Icon(Icons.info_outline, color: context.palette.textPrimary),
-          ),
-          const SizedBox(width: 8),
-        ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Divider(
-            height: 1,
-            thickness: 1,
-            color: context.palette.border,
-          ),
+      appBar: ChatAppBar(
+        title: widget.title,
+        subtitle: widget.subtitle,
+        titleLeading: widget.titleLeading,
+        trailing: HeaderIconButton(
+          icon: LucideIcons.info,
+          tooltip: AppConstants.channelInfo,
+          // TODO: open channel details.
+          onPressed: () {},
         ),
       ),
       body: Column(

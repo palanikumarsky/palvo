@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:palvo/core/theme/app_palette.dart';
 
 class BottomNavItem {
@@ -31,15 +30,14 @@ class CustomBottomNavBar extends StatelessWidget {
     final palette = context.palette;
     return SafeArea(
       top: false,
-      minimum: const EdgeInsets.only(bottom: 12),
+      minimum: const EdgeInsets.only(bottom: 16),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
         child: Container(
-          height: 76,
-          padding: const EdgeInsets.all(8),
+          padding: const EdgeInsets.all(6),
           decoration: BoxDecoration(
             color: palette.surface,
-            borderRadius: BorderRadius.circular(28),
+            borderRadius: BorderRadius.circular(24),
             border: Border.all(color: palette.border),
             boxShadow: [
               BoxShadow(
@@ -80,7 +78,7 @@ class _NavBarButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final color = selected ? palette.primary : palette.textSecondary;
+    final color = selected ? palette.accent : palette.textMuted;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 2),
@@ -88,7 +86,7 @@ class _NavBarButton extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(18),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 200),
             curve: Curves.easeOut,
@@ -98,19 +96,21 @@ class _NavBarButton extends StatelessWidget {
               color: selected
                   ? palette.primarySoft
                   : palette.primarySoft.withValues(alpha: 0),
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(18),
             ),
+            // Sized by its content so larger text can't overflow the bar.
+            padding: const EdgeInsets.symmetric(vertical: 8),
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    Icon(item.icon, size: 26, color: color),
+                    Icon(item.icon, size: 22, color: color),
                     if (item.badgeCount > 0)
                       Positioned(
-                        top: -6,
-                        right: -12,
+                        top: -5,
+                        right: -10,
                         child: _Badge(count: item.badgeCount),
                       ),
                   ],
@@ -118,9 +118,9 @@ class _NavBarButton extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   item.label,
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 13,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
                     color: color,
                   ),
                 ),
@@ -142,11 +142,11 @@ class _Badge extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = context.palette;
     return Container(
-      constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
-      padding: const EdgeInsets.symmetric(horizontal: 5),
+      constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
+      padding: const EdgeInsets.symmetric(horizontal: 4),
       decoration: BoxDecoration(
         color: palette.badge,
-        borderRadius: BorderRadius.circular(11),
+        borderRadius: BorderRadius.circular(9),
         border: Border.all(
           color: palette.surface,
           width: 2,
@@ -156,8 +156,8 @@ class _Badge extends StatelessWidget {
       child: Text(
         count > 99 ? '99+' : '$count',
         style: const TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.bold,
+          fontSize: 10,
+          fontWeight: FontWeight.w800,
           color: Colors.white,
         ),
       ),

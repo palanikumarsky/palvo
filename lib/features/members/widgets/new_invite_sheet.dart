@@ -6,7 +6,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:palvo/core/constants/app_constants.dart';
 import 'package:palvo/core/utils/time_ago.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:palvo/core/widgets/custom_banner.dart';
 import 'package:palvo/core/widgets/custom_button.dart';
+import 'package:palvo/core/widgets/dashed_border.dart';
+import 'package:palvo/core/widgets/sheet_title.dart';
 import 'package:palvo/core/widgets/field_styles.dart';
 import 'package:palvo/features/members/models/invite_code.dart';
 import 'package:palvo/features/profile/data/spaces_repository.dart';
@@ -25,10 +29,7 @@ class NewInviteSheet extends StatefulWidget {
     return showModalBottomSheet<InviteCode>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: context.palette.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
+      showDragHandle: true,
       builder: (_) => RepositoryProvider.value(
         value: repository,
         child: NewInviteSheet(space: space),
@@ -127,44 +128,16 @@ class _NewInviteSheetState extends State<NewInviteSheet> {
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Form(
             key: _formKey,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 5,
-                    decoration: BoxDecoration(
-                      color: context.palette.divider,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        AppConstants.newInviteCode,
-                        style: TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w700,
-                          color: context.palette.textPrimary,
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: () => Navigator.of(context).pop(created),
-                      icon: Icon(
-                        Icons.close,
-                        color: context.palette.textPrimary,
-                      ),
-                    ),
-                  ],
+                SheetTitle(
+                  AppConstants.newInviteCode,
+                  onClose: () => Navigator.of(context).pop(created),
                 ),
                 const SizedBox(height: 16),
                 const FieldLabel(
@@ -180,47 +153,49 @@ class _NewInviteSheetState extends State<NewInviteSheet> {
                       ? AppConstants.pleaseEnterLabel
                       : null,
                   style: TextStyle(
-                    fontSize: 18,
+                    fontSize: 15,
                     color: context.palette.textPrimary,
                   ),
                   decoration: filledInputDecoration(
                     context,
                     hint: AppConstants.labelHint,
-                    fillColor: context.palette.background,
+                    fillColor: context.palette.surfaceMuted,
+                    borderColor: Colors.transparent,
                   ),
                 ),
                 const SizedBox(height: 20),
                 const FieldLabel(AppConstants.expiresAfter),
-                Row(
-                  children: [
-                    for (final (label, duration) in _expiryOptions) ...[
-                      if (duration != _expiryOptions.first.$2)
-                        const SizedBox(width: 10),
-                      Expanded(
-                        child: _ExpiryOption(
-                          label: label,
-                          selected: duration == _expiresIn,
-                          onTap: created == null
-                              ? () => setState(() => _expiresIn = duration)
-                              : null,
+                // Segmented control; the selected option is indigo.
+                Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: context.palette.surfaceMuted,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Row(
+                    children: [
+                      for (final (label, duration) in _expiryOptions)
+                        Expanded(
+                          child: _ExpiryOption(
+                            label: label,
+                            selected: duration == _expiresIn,
+                            onTap: created == null
+                                ? () => setState(() => _expiresIn = duration)
+                                : null,
+                          ),
                         ),
-                      ),
                     ],
-                  ],
+                  ),
                 ),
                 const SizedBox(height: 20),
                 if (created == null) ...[
                   if (_error != null)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 12),
-                      child: Text(
-                        _error!,
-                        style: TextStyle(color: context.palette.error),
-                      ),
+                      child: CustomBanner.error(message: _error!),
                     ),
-                  CustomButton(
+                  CustomButton.primary(
                     label: AppConstants.createCode,
-                    isBackgroundColor: true,
                     isLoading: _creating,
                     onPressed: _create,
                   ),
@@ -235,47 +210,23 @@ class _NewInviteSheetState extends State<NewInviteSheet> {
                   Row(
                     children: [
                       Expanded(
-                        child: OutlinedButton.icon(
+                        child: CustomButton(
+                          icon: _copied ? LucideIcons.check : LucideIcons.copy,
+                          label: _copied
+                              ? AppConstants.copied
+                              : AppConstants.copy,
+                          height: 52,
                           onPressed: _copy,
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: context.palette.textPrimary,
-                            minimumSize: const Size.fromHeight(56),
-                            side: BorderSide(color: context.palette.border),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            textStyle: const TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          icon: Icon(
-                            _copied ? Icons.check : Icons.copy_outlined,
-                            size: 20,
-                          ),
-                          label: Text(
-                            _copied ? AppConstants.copied : AppConstants.copy,
-                          ),
                         ),
                       ),
-                      const SizedBox(width: 14),
+                      const SizedBox(width: 10),
                       Expanded(
                         child: Builder(
-                          builder: (buttonContext) => FilledButton.icon(
+                          builder: (buttonContext) => CustomButton.primary(
+                            icon: LucideIcons.share,
+                            label: AppConstants.shareLink,
+                            height: 52,
                             onPressed: () => _share(buttonContext),
-                            style: FilledButton.styleFrom(
-                              backgroundColor: context.palette.primary,
-                              minimumSize: const Size.fromHeight(56),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              textStyle: const TextStyle(
-                                fontSize: 17,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            icon: const Icon(Icons.ios_share, size: 20),
-                            label: const Text(AppConstants.shareLink),
                           ),
                         ),
                       ),
@@ -304,28 +255,22 @@ class _ExpiryOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Material(
-      color: selected ? context.palette.primarySoft : context.palette.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: selected
-            ? BorderSide(color: context.palette.primary, width: 2)
-            : BorderSide(color: context.palette.border),
-      ),
+      color: selected ? palette.primary : Colors.transparent,
+      borderRadius: BorderRadius.circular(10),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: SizedBox(
-          height: 48,
+          height: 40,
           child: Center(
             child: Text(
               label,
               style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: selected
-                    ? context.palette.primary
-                    : context.palette.textSecondary,
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: selected ? palette.onPrimary : palette.textSecondary,
               ),
             ),
           ),
@@ -335,6 +280,7 @@ class _ExpiryOption extends StatelessWidget {
   }
 }
 
+/// The new code in a dashed, tinted box: 26px mono, shown only once.
 class _CodeBox extends StatelessWidget {
   final String code;
   final String caption;
@@ -343,12 +289,14 @@ class _CodeBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(
-      painter: _DashedBorderPainter(color: context.palette.primary),
+    final palette = context.palette;
+    return DashedBorder(
+      color: palette.primary.withValues(alpha: 0.6),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 22),
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
         decoration: BoxDecoration(
-          color: context.palette.primarySoft,
+          color: palette.primarySoft,
           borderRadius: BorderRadius.circular(16),
         ),
         child: Column(
@@ -357,19 +305,20 @@ class _CodeBox extends StatelessWidget {
               child: SelectableText(
                 code,
                 style: inviteCodeTextStyle.copyWith(
-                  fontSize: 32,
-                  letterSpacing: 3,
+                  fontSize: 26,
+                  fontWeight: FontWeight.w700,
+                  color: palette.textPrimary,
                 ),
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             Text(
               caption,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 14,
+                fontSize: 12,
                 height: 1.4,
-                color: context.palette.textSecondary,
+                color: palette.accent,
               ),
             ),
           ],
@@ -377,37 +326,4 @@ class _CodeBox extends StatelessWidget {
       ),
     );
   }
-}
-
-class _DashedBorderPainter extends CustomPainter {
-  final Color color;
-
-  _DashedBorderPainter({required this.color});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = 2
-      ..style = PaintingStyle.stroke;
-    final path = Path()
-      ..addRRect(
-        RRect.fromRectAndRadius(
-          (Offset.zero & size).deflate(1),
-          const Radius.circular(16),
-        ),
-      );
-
-    const dash = 7.0;
-    const gap = 5.0;
-    for (final metric in path.computeMetrics()) {
-      for (var d = 0.0; d < metric.length; d += dash + gap) {
-        canvas.drawPath(metric.extractPath(d, d + dash), paint);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DashedBorderPainter oldDelegate) =>
-      oldDelegate.color != color;
 }

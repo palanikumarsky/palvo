@@ -12,3 +12,13 @@ String? currentUserIdOf(BuildContext context) {
     return null;
   }
 }
+
+/// The signed-in user's name, or null like [currentUserIdOf].
+String? currentUserNameOf(BuildContext context) {
+  try {
+    final state = context.read<AuthBloc>().state;
+    return state is Authenticated ? state.user.name : null;
+  } on ProviderNotFoundException {
+    return null;
+  }
+}

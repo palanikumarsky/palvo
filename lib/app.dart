@@ -105,18 +105,31 @@ class _PalvoAppState extends State<PalvoApp> {
             theme: AppTheme.light,
             darkTheme: AppTheme.dark,
             themeMode: themeMode,
-            builder: (context, child) => BlocListener<AuthBloc, AuthState>(
-              listenWhen: (previous, current) =>
-                  _destinationFor(previous) != _destinationFor(current),
-              listener: _onDestinationChanged,
-              // Status bar icons for screens without an AppBar.
-              child: AnnotatedRegion<SystemUiOverlayStyle>(
-                value: Theme.of(context).brightness == Brightness.dark
-                    ? SystemUiOverlayStyle.light
-                    : SystemUiOverlayStyle.dark,
-                child: child!,
-              ),
-            ),
+            builder: (context, child) {
+              final mediaQuery = MediaQuery.of(context);
+              // The system font size would otherwise scale every text size
+              // without limit, blowing up the layouts.
+              return MediaQuery(
+                data: mediaQuery.copyWith(
+                  textScaler: mediaQuery.textScaler.clamp(
+                    minScaleFactor: 1.0,
+                    maxScaleFactor: 1.15,
+                  ),
+                ),
+                child: BlocListener<AuthBloc, AuthState>(
+                  listenWhen: (previous, current) =>
+                      _destinationFor(previous) != _destinationFor(current),
+                  listener: _onDestinationChanged,
+                  // Status bar icons for screens without an AppBar.
+                  child: AnnotatedRegion<SystemUiOverlayStyle>(
+                    value: Theme.of(context).brightness == Brightness.dark
+                        ? SystemUiOverlayStyle.light
+                        : SystemUiOverlayStyle.dark,
+                    child: child!,
+                  ),
+                ),
+              );
+            },
             home: const SplashScreen(),
           ),
         ),

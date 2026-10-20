@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:palvo/core/constants/app_constants.dart';
 import 'package:palvo/core/theme/app_colors.dart';
 import 'package:palvo/core/theme/app_palette.dart';
+import 'package:palvo/core/widgets/app_card.dart';
 import 'package:palvo/features/channel/models/channel_message.dart';
 import 'package:palvo/features/home/widgets/direct_message_tile.dart';
 import 'package:palvo/features/home/widgets/unread_badge.dart';
@@ -25,144 +26,130 @@ class ThreadTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final parent = thread.parent;
     final unread = thread.unreadReplies > 0;
     final count = parent.replyCount;
+    final footer = [
+      '$count ${count == 1 ? AppConstants.reply : AppConstants.replies}',
+      '${AppConstants.last.toLowerCase()} ${DirectMessageTile.formatTime(thread.lastActivityAt)}',
+      if (!unread) AppConstants.allRead,
+    ].join(' · ');
 
-    return InkWell(
+    // Fully read threads sit flat so unread ones stand out.
+    return AppCard(
+      elevated: unread,
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    conversationLabel,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: context.palette.textMuted,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Text(
-                  DirectMessageTile.formatTime(thread.lastActivityAt),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  conversationLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: unread ? FontWeight.w700 : FontWeight.w400,
-                    color: unread
-                        ? context.palette.primary
-                        : context.palette.textMuted,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: palette.textMuted,
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _Avatar(message: parent, radius: 18),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        parent.authorName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: context.palette.textPrimary,
-                        ),
-                      ),
-                      Text(
-                        parent.deleted
-                            ? AppConstants.messageWasDeleted
-                            : parent.text ?? '',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 15,
-                          height: 1.4,
-                          fontStyle: parent.deleted ? FontStyle.italic : null,
-                          color: parent.deleted
-                              ? context.palette.textMuted
-                              : context.palette.textPrimary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (unread) ...[
-                  const SizedBox(width: 12),
-                  UnreadBadge(count: thread.unreadReplies),
-                ],
-              ],
-            ),
-            if (thread.latestReplies.isNotEmpty)
-              Padding(
-                // Lines up with the parent's text.
-                padding: const EdgeInsets.only(left: 48, top: 10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    for (final reply in thread.latestReplies)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 6),
-                        child: Row(
-                          children: [
-                            _Avatar(message: reply, radius: 11),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text.rich(
-                                TextSpan(
-                                  children: [
-                                    TextSpan(
-                                      text: '${reply.authorName}  ',
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                    TextSpan(text: reply.text ?? ''),
-                                  ],
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: unread
-                                      ? context.palette.textPrimary
-                                      : context.palette.textSecondary,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    Text(
-                      '$count ${count == 1 ? AppConstants.reply : AppConstants.replies}',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: context.palette.primary,
-                      ),
-                    ),
-                  ],
                 ),
               ),
+              if (unread) ...[
+                const SizedBox(width: 12),
+                UnreadBadge(count: thread.unreadReplies),
+              ],
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: '${parent.authorName} ',
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+                TextSpan(
+                  text: parent.deleted
+                      ? AppConstants.messageWasDeleted
+                      : parent.text ?? '',
+                  style: TextStyle(
+                    fontStyle: parent.deleted ? FontStyle.italic : null,
+                    color: parent.deleted ? palette.textMuted : null,
+                  ),
+                ),
+              ],
+            ),
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 14.5,
+              height: 1.45,
+              color: palette.textPrimary,
+            ),
+          ),
+          if (thread.latestReplies.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            // The latest replies, grouped in a tinted block.
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(10, 10, 10, 4),
+              decoration: BoxDecoration(
+                color: palette.surfaceMuted,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Column(
+                children: [
+                  for (final reply in thread.latestReplies)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: Row(
+                        children: [
+                          _Avatar(message: reply, radius: 9),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text.rich(
+                              TextSpan(
+                                children: [
+                                  TextSpan(
+                                    text: '${_firstName(reply.authorName)} ',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  TextSpan(text: reply.text ?? ''),
+                                ],
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13,
+                                height: 1.4,
+                                color: palette.textPrimary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
           ],
-        ),
+          const SizedBox(height: 10),
+          Text(
+            footer,
+            style: TextStyle(fontSize: 12, color: palette.textMuted),
+          ),
+        ],
       ),
     );
   }
+
+  static String _firstName(String name) => name.trim().split(' ').first;
 }
 
 class _Avatar extends StatelessWidget {
@@ -180,8 +167,8 @@ class _Avatar extends StatelessWidget {
         message.authorInitial,
         style: TextStyle(
           color: AppColors.white,
-          fontSize: radius * 0.8,
-          fontWeight: FontWeight.w700,
+          fontSize: radius * 0.9,
+          fontWeight: FontWeight.w800,
         ),
       ),
     );

@@ -31,14 +31,19 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color dangerSoft;
   final Color error; // form validation
   final Color badge; // unread counts
-  final Color success;
+  final Color success; // success text, e.g. "Following"
   final Color successSoft;
-  final Color warning;
+  final Color mint; // success fills: rings, valid borders, check badges
+  final Color warning; // pending text
   final Color warningSoft;
+  final Color amber; // pending fills: counts, dots
 
   final Color shadow;
 
   final Color segmentLabel; // unselected segmented-control labels
+  final Color
+  iconOnPrimarySoft; // icons on primarySoft tiles, e.g. settings rows
+  final Color dangerTile; // background of destructive icon tiles, e.g. sign out
   final Color accent; // selected tab labels and indicators on a surface
 
   const AppPalette({
@@ -65,72 +70,86 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.badge,
     required this.success,
     required this.successSoft,
+    required this.mint,
     required this.warning,
     required this.warningSoft,
+    required this.amber,
     required this.shadow,
     required this.segmentLabel,
+    required this.iconOnPrimarySoft,
+    required this.dangerTile,
     required this.accent,
   });
 
+  // Values from the October 2026 redesign spec ("Colour, shape and spacing").
   static const light = AppPalette(
     primary: AppColors.primary,
     onPrimary: AppColors.white,
-    primarySoft: Color(0xFFEEF0FC),
+    primarySoft: Color(0xFFEEF0FF),
     onPrimarySoft: Color(0xFF4338CA),
     primaryDisabled: Color(0xFFC7C9F2),
     background: AppColors.background,
-    authBackground: AppColors.lightWhite,
+    authBackground: AppColors.background,
     surface: AppColors.white,
-    surfaceMuted: Color(0xFFEEF0F4),
+    surfaceMuted: Color(0xFFF1F2F7),
     surfaceRaised: AppColors.white,
-    textPrimary: Color(0xFF111729),
-    textSecondary: Color(0xFF475569),
-    textMuted: Color(0xFF64748B),
-    textHint: Color(0xFF94A3B8),
-    border: Color(0xFFE5E7EB),
-    cardBorder: Color(0xFFCBD5E1),
-    divider: Color(0xFFE2E8F0),
+    textPrimary: Color(0xFF111827),
+    textSecondary: Color(0xFF374151),
+    textMuted: Color(0xFF6B7280),
+    textHint: Color(0xFF9CA3AF),
+    border: Color(0xFFE7E8EF),
+    cardBorder: Color(0xFFE7E8EF),
+    divider: Color(0xFFE7E8EF),
     danger: AppColors.danger,
     dangerSoft: Color(0xFFFEE2E2),
-    error: Colors.red,
-    badge: Color(0xFFD32F2F),
-    success: Color(0xFF2F855A),
-    successSoft: Color(0xFFDCFCE7),
+    error: AppColors.danger,
+    badge: Color(0xFFEF4444),
+    success: Color(0xFF047857),
+    successSoft: Color(0xFFD1FAE5),
+    mint: AppColors.mint,
     warning: Color(0xFF92400E),
     warningSoft: Color(0xFFFEF3C7),
-    shadow: Color(0x1A000000),
-    segmentLabel: Color(0xFF475569),
-    accent: Color(0xFF4338CA),
+    amber: AppColors.amber,
+    shadow: Color(0x14111827),
+    segmentLabel: Color(0xFF6B7280),
+    iconOnPrimarySoft: Color(0xFF4338CA),
+    dangerTile: Color(0xFFFEE2E2),
+    accent: AppColors.primary,
   );
 
   static const dark = AppPalette(
-    primary: AppColors.primary,
+    primary: Color(0xFF6366F1),
     onPrimary: AppColors.white,
-    primarySoft: Color(0xFF26264A),
-    onPrimarySoft: Color(0xFFC4C1FF),
-    primaryDisabled: Color(0xFF3B3A66),
-    background: Color(0xFF0E131D),
-    authBackground: Color(0xFF0E131D),
-    surface: Color(0xFF181F2C),
-    surfaceMuted: Color(0xFF232B3A),
-    surfaceRaised: Color(0xFF364052),
-    textPrimary: Color(0xFFF1F5F9),
-    textSecondary: Color(0xFFCBD5E1),
-    textMuted: Color(0xFF94A3B8),
-    textHint: Color(0xFF64748B),
-    border: Color(0xFF2A3342),
-    cardBorder: Color(0xFF2A3342),
-    divider: Color(0xFF334155),
-    danger: Color(0xFFF87171),
-    dangerSoft: Color(0xFF3B1B1F),
-    error: Color(0xFFEF5350),
-    badge: Color(0xFFE53935),
-    success: Color(0xFF4ADE80),
-    successSoft: Color(0xFF14321F),
+    primarySoft: Color(0xFF23264A),
+    onPrimarySoft: Color(0xFFC7CBFF),
+    primaryDisabled: Color(0xFF34376A),
+    background: Color(0xFF0B0D17),
+    authBackground: Color(0xFF0B0D17),
+    surface: Color(0xFF151826),
+    surfaceMuted: Color(0xFF1C2033),
+    surfaceRaised: Color(0xFF2A2F48),
+    textPrimary: Color(0xFFF3F4F8),
+    textSecondary: Color(0xFFC9CCD8),
+    textMuted: Color(0xFF9096AB),
+    textHint: Color(0xFF656B82),
+    border: Color(0xFF262B40),
+    cardBorder: Color(0xFF262B40),
+    divider: Color(0xFF262B40),
+    danger: Color(0xFFFCA5A5),
+    dangerSoft: Color(0xFF3A1D24),
+    error: Color(0xFFFCA5A5),
+    badge: Color(0xFFEF4444),
+    success: Color(0xFF6EE7B7),
+    successSoft: Color(0xFF12302A),
+    mint: AppColors.mint,
     warning: Color(0xFFFCD34D),
     warningSoft: Color(0xFF3A2E12),
-    shadow: Color(0x66000000),
-    segmentLabel: Color(0xFF94A3B8),
+    amber: AppColors.amber,
+    // Cards have no shadow in dark mode.
+    shadow: Color(0x00000000),
+    segmentLabel: Color(0xFF9096AB),
+    iconOnPrimarySoft: Color(0xFFA5B4FC),
+    dangerTile: Color(0xFF3A1518),
     accent: Color(0xFF818CF8),
   );
 
@@ -165,10 +184,14 @@ class AppPalette extends ThemeExtension<AppPalette> {
       badge: l(badge, other.badge),
       success: l(success, other.success),
       successSoft: l(successSoft, other.successSoft),
+      mint: l(mint, other.mint),
       warning: l(warning, other.warning),
       warningSoft: l(warningSoft, other.warningSoft),
+      amber: l(amber, other.amber),
       shadow: l(shadow, other.shadow),
       segmentLabel: l(segmentLabel, other.segmentLabel),
+      iconOnPrimarySoft: l(iconOnPrimarySoft, other.iconOnPrimarySoft),
+      dangerTile: l(dangerTile, other.dangerTile),
       accent: l(accent, other.accent),
     );
   }

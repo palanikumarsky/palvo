@@ -11,14 +11,17 @@ class ReadOnlyNote extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      color: context.palette.surface,
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+      decoration: BoxDecoration(
+        color: context.palette.surface,
+        border: Border(top: BorderSide(color: context.palette.border)),
+      ),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       child: SafeArea(
         top: false,
         child: Text(
           text,
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 15, color: context.palette.textMuted),
+          style: TextStyle(fontSize: 13, color: context.palette.textMuted),
         ),
       ),
     );

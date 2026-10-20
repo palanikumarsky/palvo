@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:palvo/core/theme/app_palette.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:palvo/core/widgets/field_styles.dart';
+import 'package:palvo/core/widgets/focus_glow.dart';
+import 'package:palvo/core/widgets/page_header.dart';
 import 'package:palvo/core/constants/app_constants.dart';
 import 'package:palvo/features/auth/bloc/current_user.dart';
 import 'package:palvo/features/channel/presentation/chat_screen.dart';
@@ -125,98 +129,86 @@ class _DmsScreenState extends State<DmsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Scaffold(
-      backgroundColor: context.palette.background,
-      appBar: AppBar(
-        backgroundColor: context.palette.background,
-        scrolledUnderElevation: 0,
-        centerTitle: false,
-        toolbarHeight: 80,
-        title: Text(
-          AppConstants.messages,
-          style: TextStyle(
-            fontSize: 36,
-            fontWeight: FontWeight.w800,
-            color: context.palette.textPrimary,
-          ),
-        ),
-        actions: [
-          IconButton(
-            tooltip: AppConstants.newMessage,
-            onPressed: _newMessage,
-            icon: Icon(
-              Icons.edit_outlined,
-              size: 26,
-              color: context.palette.textPrimary,
-            ),
-          ),
-          const SizedBox(width: 8),
-        ],
-      ),
-      body: RefreshIndicator(
-        onRefresh: _refresh,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-          children: [
-            TextField(
-              controller: _filterController,
-              onTapOutside: (_) =>
-                  FocusManager.instance.primaryFocus?.unfocus(),
-              style: TextStyle(
-                fontSize: 17,
-                color: context.palette.textPrimary,
-              ),
-              decoration: InputDecoration(
-                hintText: AppConstants.filterConversations,
-                hintStyle: TextStyle(color: context.palette.textHint),
-                prefixIcon: Icon(
-                  Icons.search,
-                  color: context.palette.textMuted,
-                ),
-                suffixIcon: _filterController.text.isEmpty
-                    ? null
-                    : IconButton(
-                        icon: Icon(
-                          Icons.close,
-                          color: context.palette.textMuted,
-                        ),
-                        onPressed: _filterController.clear,
-                      ),
-                filled: true,
-                fillColor: context.palette.surfaceMuted,
-                contentPadding: const EdgeInsets.symmetric(vertical: 16),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide.none,
+      backgroundColor: palette.background,
+      body: SafeArea(
+        bottom: false,
+        child: RefreshIndicator(
+          onRefresh: _refresh,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 28, 16, 24),
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(left: 4, bottom: 16),
+                child: Row(
+                  children: [
+                    const Expanded(
+                      child: Headline(AppConstants.messages, size: 32),
+                    ),
+                    PrimaryIconButton(
+                      icon: LucideIcons.squarePen,
+                      tooltip: AppConstants.newMessage,
+                      onPressed: _newMessage,
+                    ),
+                  ],
                 ),
               ),
-            ),
-            const SizedBox(height: 24),
-            FutureBuilder<List<Space>>(
-              future: _spaces,
-              builder: (context, spacesSnapshot) =>
-                  BlocBuilder<DirectMessagesCubit, DirectMessagesState>(
-                    builder: (context, state) {
-                      final error = spacesSnapshot.error ?? state.error;
-                      final spaces = spacesSnapshot.data;
-                      final dms = state.conversations;
-                      if (error != null && (spaces == null || dms == null)) {
-                        return _message(error.toString());
-                      }
-                      if (spaces == null || dms == null) {
-                        return const Padding(
-                          padding: EdgeInsets.all(32),
-                          child: Center(child: CircularProgressIndicator()),
-                        );
-                      }
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: _buildGroups(spaces, dms),
-                      );
-                    },
+              FocusGlow(
+                child: TextField(
+                  controller: _filterController,
+                  onTapOutside: (_) =>
+                      FocusManager.instance.primaryFocus?.unfocus(),
+                  style: TextStyle(fontSize: 15, color: palette.textPrimary),
+                  decoration: filledInputDecoration(
+                    context,
+                    hint: AppConstants.filterConversations,
+                    prefixIcon: Icon(
+                      LucideIcons.search,
+                      size: 18,
+                      color: palette.textMuted,
+                    ),
+                    suffixIcon: _filterController.text.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: AppConstants.cancel,
+                            icon: Icon(
+                              LucideIcons.x,
+                              size: 18,
+                              color: palette.textMuted,
+                            ),
+                            onPressed: _filterController.clear,
+                          ),
                   ),
-            ),
-          ],
+                ),
+              ),
+              const SizedBox(height: 24),
+              FutureBuilder<List<Space>>(
+                future: _spaces,
+                builder: (context, spacesSnapshot) =>
+                    BlocBuilder<DirectMessagesCubit, DirectMessagesState>(
+                      builder: (context, state) {
+                        final error = spacesSnapshot.error ?? state.error;
+                        final spaces = spacesSnapshot.data;
+                        final dms = state.conversations;
+                        if (error != null && (spaces == null || dms == null)) {
+                          return _message(error.toString());
+                        }
+                        if (spaces == null || dms == null) {
+                          return const Padding(
+                            padding: EdgeInsets.all(32),
+                            child: Center(child: CircularProgressIndicator()),
+                          );
+                        }
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: _buildGroups(spaces, dms),
+                        );
+                      },
+                    ),
+              ),
+            ],
+          ),
         ),
       ),
     );

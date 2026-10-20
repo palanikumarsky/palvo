@@ -14,6 +14,7 @@ import 'package:palvo/features/profile/data/spaces_repository.dart';
 import 'package:palvo/features/profile/models/space.dart';
 import 'package:palvo/features/profile/models/space_invite.dart';
 import 'package:palvo/features/threads/models/thread.dart';
+import 'package:palvo/features/profile/models/member_verified.dart';
 
 /// Real backend implementation, against `/api/v1`. The access token is
 /// attached by the AuthInterceptor on [_dio]. Live updates come from
@@ -573,6 +574,12 @@ class DioSpacesRepository implements SpacesRepository {
             },
           )
           .map((e) => e.data['channel_id'] as String);
+
+  @override
+  Stream<MemberVerified> get memberVerified =>
+      (_realtime?.events ?? const Stream<RealtimeEvent>.empty())
+          .where((e) => e.name == 'member_verified')
+          .map((e) => MemberVerified.fromJson(e.data));
 
   @override
   Stream<void> get liveUpdatesResumed =>

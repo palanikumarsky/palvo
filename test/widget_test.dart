@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:palvo/app.dart';
 import 'package:palvo/core/network/dio_client.dart';
+import 'package:palvo/core/widgets/custom_button.dart';
 import 'package:palvo/features/auth/presentation/signin_screen.dart';
 import 'package:palvo/features/shell/presentation/main_shell.dart';
 import 'package:palvo/features/splash/presentation/splash_screen.dart';
@@ -24,8 +24,6 @@ Future<void> _pumpApp(WidgetTester tester, MockAuthRepository repo) {
 }
 
 void main() {
-  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
-
   testWidgets('splash → sign in → main shell', (tester) async {
     await _pumpApp(tester, MockAuthRepository(delay: Duration.zero));
     expect(find.byType(SplashScreen), findsOneWidget);
@@ -34,7 +32,7 @@ void main() {
     expect(find.byType(SignInScreen), findsOneWidget);
 
     // Prefilled with a fixture account in mock mode.
-    await tester.tap(find.text('Sign In'));
+    await tester.tap(find.text('Sign in'));
     await tester.pumpAndSettle();
     expect(find.byType(MainShell), findsOneWidget);
     expect(find.byType(SignInScreen), findsNothing);
@@ -49,7 +47,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Sign In'));
+    await tester.tap(find.text('Sign in'));
     await tester.pump(const Duration(milliseconds: 10));
     await tester.pump(const Duration(milliseconds: 10));
     expect(
@@ -57,13 +55,13 @@ void main() {
       findsOneWidget,
     );
     final button = find.ancestor(
-      of: find.text('Sign In'),
-      matching: find.byType(TextButton),
+      of: find.text('Sign in'),
+      matching: find.byType(CustomButton),
     );
-    expect(tester.widget<TextButton>(button).onPressed, isNull);
+    expect(tester.widget<CustomButton>(button).onPressed, isNull);
 
     await tester.pump(const Duration(seconds: 10));
     expect(find.textContaining('Too many attempts'), findsNothing);
-    expect(tester.widget<TextButton>(button).onPressed, isNotNull);
+    expect(tester.widget<CustomButton>(button).onPressed, isNotNull);
   });
 }

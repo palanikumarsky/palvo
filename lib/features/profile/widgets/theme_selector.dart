@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:palvo/core/theme/app_palette.dart';
 import 'package:palvo/core/constants/app_constants.dart';
 
-/// Theme row with System / Light / Dark tabs. The selected tab is tinted
-/// and underlined, and the subtitle describes the current choice.
+/// Theme row with a full-width System / Light / Dark segmented control.
+/// A raised pill slides behind the selected segment.
 class ThemeSelector extends StatelessWidget {
   final ThemeMode value;
   final ValueChanged<ThemeMode> onChanged;
@@ -15,70 +16,114 @@ class ThemeSelector extends StatelessWidget {
   });
 
   static const _options = [
-    (ThemeMode.system, AppConstants.themeSystem, Icons.smartphone_outlined),
-    (ThemeMode.light, AppConstants.themeLight, Icons.light_mode_outlined),
-    (ThemeMode.dark, AppConstants.themeDark, Icons.dark_mode_outlined),
+    (ThemeMode.system, AppConstants.themeSystem, LucideIcons.smartphone),
+    (ThemeMode.light, AppConstants.themeLight, LucideIcons.sun),
+    (ThemeMode.dark, AppConstants.themeDark, LucideIcons.moon),
   ];
-
-  static String _hintFor(ThemeMode mode) => switch (mode) {
-    ThemeMode.system => AppConstants.themeSystemHint,
-    ThemeMode.light => AppConstants.themeLightHint,
-    ThemeMode.dark => AppConstants.themeDarkHint,
-  };
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final selectedIndex = _options.indexWhere((o) => o.$1 == value);
+    final icon = _options[selectedIndex].$3;
+
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 14, 12, 14),
-      child: Row(
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+      child: Column(
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  AppConstants.theme,
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    color: palette.textPrimary,
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: palette.primarySoft,
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                // Shows the selected mode, cross-fading when it changes.
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 200),
+                  child: Icon(
+                    icon,
+                    key: ValueKey(icon),
+                    size: 18,
+                    color: palette.iconOnPrimarySoft,
                   ),
                 ),
-                const SizedBox(height: 2),
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 180),
-                  child: Text(
-                    _hintFor(value),
-                    key: ValueKey(value),
-                    style: TextStyle(fontSize: 14, color: palette.textMuted),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                AppConstants.theme,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: palette.textPrimary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Container(
+            // 40px segments inside 4px padding.
+            height: 48,
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: palette.surfaceMuted,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Stack(
+              children: [
+                AnimatedAlign(
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
+                  // -1, 0, 1 for the three segments.
+                  alignment: Alignment(selectedIndex - 1.0, 0),
+                  child: FractionallySizedBox(
+                    widthFactor: 1 / _options.length,
+                    heightFactor: 1,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: palette.surfaceRaised,
+                        borderRadius: BorderRadius.circular(11),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x1F111827),
+                            blurRadius: 3,
+                            offset: Offset(0, 1),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
+                ),
+                Row(
+                  children: [
+                    for (final (mode, label, _) in _options)
+                      Expanded(
+                        child: _Segment(
+                          label: label,
+                          selected: mode == value,
+                          onTap: () => onChanged(mode),
+                        ),
+                      ),
+                  ],
                 ),
               ],
             ),
           ),
-          for (final (mode, label, icon) in _options)
-            _Tab(
-              label: label,
-              icon: icon,
-              selected: mode == value,
-              onTap: () => onChanged(mode),
-            ),
         ],
       ),
     );
   }
 }
 
-class _Tab extends StatelessWidget {
+class _Segment extends StatelessWidget {
   final String label;
-  final IconData icon;
   final bool selected;
   final VoidCallback onTap;
 
-  const _Tab({
+  const _Segment({
     required this.label,
-    required this.icon,
     required this.selected,
     required this.onTap,
   });
@@ -86,47 +131,22 @@ class _Tab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final color = selected ? palette.accent : palette.segmentLabel;
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-        child: IntrinsicWidth(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(icon, size: 18, color: color),
-                  const SizedBox(width: 6),
-                  Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                      color: color,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              // Unselected tabs keep a transparent bar so the row height
-              // doesn't shift when the selection moves.
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                height: 2.5,
-                decoration: BoxDecoration(
-                  color: selected
-                      ? palette.accent
-                      : palette.accent.withValues(alpha: 0),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ],
+      child: Center(
+        child: AnimatedDefaultTextStyle(
+          duration: const Duration(milliseconds: 180),
+          // Merged into the inherited style: AnimatedDefaultTextStyle replaces
+          // it outright, which would drop the app font for Roboto.
+          style: DefaultTextStyle.of(context).style.merge(
+            TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: selected ? palette.textPrimary : palette.segmentLabel,
+            ),
           ),
+          child: Text(label),
         ),
       ),
     );

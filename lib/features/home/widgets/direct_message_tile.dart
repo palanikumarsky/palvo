@@ -50,14 +50,14 @@ class DirectMessageTile extends StatelessWidget {
         child: Row(
           children: [
             CircleAvatar(
-              radius: 24,
+              radius: 22,
               backgroundColor: message.color,
               child: Text(
                 message.initial,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.white,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
             ),
@@ -71,8 +71,8 @@ class DirectMessageTile extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                      fontWeight: unread ? FontWeight.w800 : FontWeight.w600,
                       color: context.palette.textPrimary,
                     ),
                   ),
@@ -82,12 +82,13 @@ class DirectMessageTile extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 15,
+                      fontSize: 13.5,
+                      fontWeight: unread ? FontWeight.w600 : FontWeight.w400,
                       fontStyle: deleted ? FontStyle.italic : null,
                       // Unread previews read darker, like the name.
                       color: unread
                           ? context.palette.textPrimary
-                          : context.palette.textSecondary,
+                          : context.palette.textMuted,
                     ),
                   ),
                 ],
@@ -101,10 +102,10 @@ class DirectMessageTile extends StatelessWidget {
                   Text(
                     formatTime(sentAt),
                     style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: unread ? FontWeight.w700 : FontWeight.w400,
+                      fontSize: 12,
+                      fontWeight: unread ? FontWeight.w800 : FontWeight.w500,
                       color: unread
-                          ? context.palette.primary
+                          ? context.palette.accent
                           : context.palette.textMuted,
                     ),
                   ),
@@ -112,7 +113,7 @@ class DirectMessageTile extends StatelessWidget {
                 if (unread)
                   UnreadBadge(count: message.unreadCount)
                 else
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 22),
               ],
             ),
           ],

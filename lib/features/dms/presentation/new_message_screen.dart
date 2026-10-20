@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:palvo/core/widgets/focus_glow.dart';
+import 'package:palvo/core/widgets/page_header.dart';
 import 'package:palvo/core/theme/app_palette.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:palvo/core/constants/app_constants.dart';
@@ -174,90 +177,76 @@ class _NewMessageScreenState extends State<NewMessageScreen> {
 
     return Scaffold(
       backgroundColor: context.palette.background,
-      appBar: AppBar(
-        backgroundColor: context.palette.surface,
-        surfaceTintColor: context.palette.surface,
-        scrolledUnderElevation: 0,
-        toolbarHeight: 72,
-        titleSpacing: 0,
-        leading: IconButton(
-          icon: Icon(Icons.close, color: context.palette.textPrimary),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        title: Text(
-          AppConstants.newMessage,
-          style: TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.w700,
-            color: context.palette.textPrimary,
-          ),
-        ),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Divider(
-            height: 1,
-            thickness: 1,
-            color: context.palette.border,
-          ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            const PageHeader(title: AppConstants.newMessage, close: true),
+            Expanded(
+              child: space == null
+                  ? _message(AppConstants.noSpaces)
+                  : ListView(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                      children: [
+                        if (_spaces.length > 1) ...[
+                          const FieldLabel(AppConstants.space),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              for (final s in _spaces)
+                                ChoiceChip(
+                                  label: Text(s.name),
+                                  selected: s.id == space.id,
+                                  showCheckmark: false,
+                                  shape: const StadiumBorder(),
+                                  selectedColor: context.palette.primarySoft,
+                                  backgroundColor: context.palette.surface,
+                                  side: BorderSide(
+                                    color: s.id == space.id
+                                        ? context.palette.primary
+                                        : context.palette.border,
+                                  ),
+                                  labelStyle: TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    color: s.id == space.id
+                                        ? context.palette.primary
+                                        : context.palette.textSecondary,
+                                  ),
+                                  onSelected: (_) => setState(() => _space = s),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 20),
+                        ],
+                        FocusGlow(
+                          child: TextField(
+                            controller: _searchController,
+                            autofocus: true,
+                            onTapOutside: (_) =>
+                                FocusManager.instance.primaryFocus?.unfocus(),
+                            style: TextStyle(
+                              fontSize: 15,
+                              color: context.palette.textPrimary,
+                            ),
+                            decoration: filledInputDecoration(
+                              context,
+                              hint: 'Search people in ${space.name}',
+                              prefixIcon: Icon(
+                                LucideIcons.search,
+                                size: 18,
+                                color: context.palette.textMuted,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        _buildPeople(space),
+                      ],
+                    ),
+            ),
+          ],
         ),
       ),
-      body: space == null
-          ? _message(AppConstants.noSpaces)
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
-              children: [
-                if (_spaces.length > 1) ...[
-                  const FieldLabel(AppConstants.space),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final s in _spaces)
-                        ChoiceChip(
-                          label: Text(s.name),
-                          selected: s.id == space.id,
-                          showCheckmark: false,
-                          selectedColor: context.palette.primarySoft,
-                          backgroundColor: context.palette.surface,
-                          side: BorderSide(
-                            color: s.id == space.id
-                                ? context.palette.primary
-                                : context.palette.border,
-                          ),
-                          labelStyle: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            color: s.id == space.id
-                                ? context.palette.primary
-                                : context.palette.textSecondary,
-                          ),
-                          onSelected: (_) => setState(() => _space = s),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-                ],
-                TextField(
-                  controller: _searchController,
-                  autofocus: true,
-                  onTapOutside: (_) =>
-                      FocusManager.instance.primaryFocus?.unfocus(),
-                  style: TextStyle(
-                    fontSize: 17,
-                    color: context.palette.textPrimary,
-                  ),
-                  decoration: filledInputDecoration(
-                    context,
-                    hint: 'Search people in ${space.name}',
-                    prefixIcon: Icon(
-                      Icons.search,
-                      color: context.palette.textMuted,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                _buildPeople(space),
-              ],
-            ),
     );
   }
 }
@@ -278,29 +267,29 @@ class _PersonRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         child: Row(
           children: [
             CircleAvatar(
-              radius: 22,
+              radius: 20,
               backgroundColor: member.color,
               child: Text(
                 member.initial,
                 style: const TextStyle(
                   color: AppColors.white,
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
             ),
-            const SizedBox(width: 16),
+            const SizedBox(width: 12),
             Expanded(
               child: Text(
                 member.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 17,
+                  fontSize: 15,
                   fontWeight: FontWeight.w700,
                   color: context.palette.textPrimary,
                 ),

@@ -4,6 +4,8 @@ import 'package:palvo/core/constants/app_constants.dart';
 import 'package:palvo/core/theme/app_colors.dart';
 import 'package:palvo/core/theme/avatar_colors.dart';
 import 'package:palvo/core/utils/time_ago.dart';
+import 'package:palvo/core/widgets/dashed_border.dart';
+import 'package:palvo/core/widgets/status_pill.dart';
 import 'package:palvo/features/channel/models/channel_message.dart';
 
 class MessageTile extends StatelessWidget {
@@ -17,146 +19,175 @@ class MessageTile extends StatelessWidget {
   /// its own thread.
   final bool showThread;
 
+  /// Highlights the row with an indigo tint and a NEW tag, e.g. the newest
+  /// unread reply in a thread.
+  final bool isNew;
+
   const MessageTile({
     super.key,
     required this.message,
     this.onOpenThread,
     this.onLongPress,
     this.showThread = true,
+    this.isNew = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onLongPress: onLongPress,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        child: Opacity(
-          opacity: message.pending ? 0.6 : 1,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              CircleAvatar(
-                radius: 20,
-                backgroundColor: message.authorColor,
-                child: Text(
-                  message.authorInitial,
-                  style: const TextStyle(
-                    color: AppColors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                  ),
+    final palette = context.palette;
+    final row = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      child: Opacity(
+        opacity: message.pending ? 0.6 : 1,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            CircleAvatar(
+              radius: 18,
+              backgroundColor: message.authorColor,
+              child: Text(
+                message.authorInitial,
+                style: const TextStyle(
+                  color: AppColors.white,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [
-                        Flexible(
-                          child: Text(
-                            message.authorName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              color: context.palette.textPrimary,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          message.pending
-                              ? AppConstants.sending
-                              : clockTime(message.sentAt),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          message.authorName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 13,
-                            color: context.palette.textMuted,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: palette.textPrimary,
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    if (message.deleted)
-                      Text(
-                        AppConstants.messageWasDeleted,
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontStyle: FontStyle.italic,
-                          color: context.palette.textMuted,
-                        ),
-                      )
-                    else
-                      Text.rich(
-                        TextSpan(
-                          text: message.text ?? '',
-                          children: [
-                            if (message.edited)
-                              TextSpan(
-                                text: ' ${AppConstants.edited}',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: context.palette.textMuted,
-                                ),
-                              ),
-                          ],
-                        ),
-                        style: TextStyle(
-                          fontSize: 17,
-                          height: 1.4,
-                          color: context.palette.textPrimary,
                         ),
                       ),
-                    if (showThread &&
-                        message.replyCount > 0 &&
-                        !message.deleted) ...[
-                      const SizedBox(height: 8),
-                      _ThreadChip(message: message, onTap: onOpenThread),
+                      const SizedBox(width: 8),
+                      Text(
+                        message.pending
+                            ? AppConstants.sending
+                            : clockTime(message.sentAt),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: palette.textMuted,
+                        ),
+                      ),
+                      if (isNew) ...[
+                        const SizedBox(width: 8),
+                        const StatusPill(
+                          label: 'NEW',
+                          tone: PillTone.indigo,
+                          solid: true,
+                        ),
+                      ],
                     ],
+                  ),
+                  const SizedBox(height: 3),
+                  if (message.deleted)
+                    DashedBorder(
+                      color: palette.border,
+                      radius: 10,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        child: Text(
+                          AppConstants.messageWasDeleted,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontStyle: FontStyle.italic,
+                            color: palette.textMuted,
+                          ),
+                        ),
+                      ),
+                    )
+                  else
+                    Text.rich(
+                      TextSpan(
+                        text: message.text ?? '',
+                        children: [
+                          if (message.edited)
+                            TextSpan(
+                              text: ' ${AppConstants.edited}',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: palette.textMuted,
+                              ),
+                            ),
+                        ],
+                      ),
+                      style: TextStyle(
+                        fontSize: 15,
+                        height: 22 / 15,
+                        color: palette.textPrimary,
+                      ),
+                    ),
+                  if (showThread &&
+                      message.replyCount > 0 &&
+                      !message.deleted) ...[
+                    const SizedBox(height: 8),
+                    _ThreadChip(message: message, onTap: onOpenThread),
                   ],
-                ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
+      ),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Material(
+        color: isNew ? palette.primarySoft : Colors.transparent,
+        borderRadius: BorderRadius.circular(14),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(onLongPress: onLongPress, child: row),
       ),
     );
   }
 }
 
-/// "3 replies · Last 8:31 AM" with the repliers' avatars stacked.
+/// "3 replies · Last 8:31 AM" with the repliers' avatars stacked, on an
+/// indigo tint.
 class _ThreadChip extends StatelessWidget {
   final ChannelMessage message;
   final VoidCallback? onTap;
 
   const _ThreadChip({required this.message, this.onTap});
 
-  static const _avatarSize = 22.0;
-  static const _overlap = 7.0;
+  static const _avatarSize = 20.0;
+  static const _overlap = 6.0;
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final ids = message.replyAuthorIds.take(3).toList();
     final names = message.replyAuthorNames;
     final count = message.replyCount;
     final lastReply = message.lastReplyAt;
 
     return Material(
-      color: context.palette.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: context.palette.border),
-      ),
+      color: palette.primarySoft,
+      shape: const StadiumBorder(),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+          padding: const EdgeInsets.fromLTRB(6, 5, 12, 5),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -178,7 +209,7 @@ class _ThreadChip extends StatelessWidget {
                               color: avatarColorFor(ids[i]),
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: context.palette.surface,
+                                color: palette.primarySoft,
                                 width: 1.5,
                               ),
                             ),
@@ -186,8 +217,8 @@ class _ThreadChip extends StatelessWidget {
                               i < names.length ? initialOf(names[i]) : '?',
                               style: const TextStyle(
                                 color: AppColors.white,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
+                                fontSize: 9,
+                                fontWeight: FontWeight.w800,
                               ),
                             ),
                           ),
@@ -200,9 +231,9 @@ class _ThreadChip extends StatelessWidget {
               Text(
                 '$count ${count == 1 ? AppConstants.reply : AppConstants.replies}',
                 style: TextStyle(
-                  fontSize: 15,
+                  fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  color: context.palette.primary,
+                  color: palette.accent,
                 ),
               ),
               if (lastReply != null) ...[
@@ -213,10 +244,7 @@ class _ThreadChip extends StatelessWidget {
                     '${AppConstants.last} ${clockTime(lastReply)}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: context.palette.textMuted,
-                    ),
+                    style: TextStyle(fontSize: 12, color: palette.textMuted),
                   ),
                 ),
               ],

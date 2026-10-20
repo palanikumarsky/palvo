@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:palvo/core/widgets/app_card.dart';
+import 'package:palvo/core/widgets/custom_button.dart';
+import 'package:palvo/core/widgets/status_pill.dart';
 import 'package:palvo/core/theme/app_palette.dart';
 import 'package:palvo/core/constants/app_constants.dart';
 import 'package:palvo/core/theme/app_colors.dart';
@@ -33,33 +37,29 @@ class JoinRequestCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final note = request.note;
 
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: context.palette.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: context.palette.border),
-      ),
+    return AppCard(
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               CircleAvatar(
-                radius: 26,
+                radius: 20,
                 backgroundColor: request.color,
                 child: Text(
                   request.initial,
                   style: const TextStyle(
                     color: AppColors.white,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -69,9 +69,9 @@ class JoinRequestCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 19,
-                        fontWeight: FontWeight.w700,
-                        color: context.palette.textPrimary,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: palette.textPrimary,
                       ),
                     ),
                     Text(
@@ -79,8 +79,8 @@ class JoinRequestCard extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 14,
-                        color: context.palette.textMuted,
+                        fontSize: 12.5,
+                        color: palette.textMuted,
                       ),
                     ),
                   ],
@@ -89,38 +89,29 @@ class JoinRequestCard extends StatelessWidget {
             ],
           ),
           if (request.isOutsideDomain(emailDomain)) ...[
-            const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              decoration: BoxDecoration(
-                color: context.palette.warningSoft,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(
-                '${AppConstants.emailOutside} @$emailDomain',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: context.palette.warning,
-                ),
-              ),
+            const SizedBox(height: 12),
+            StatusPill(
+              label: '${AppConstants.emailOutside} @$emailDomain',
+              tone: PillTone.amber,
+              icon: LucideIcons.triangleAlert,
             ),
           ],
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           if (note != null)
+            // The join note, quoted.
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(18),
+              padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: context.palette.surfaceMuted,
-                borderRadius: BorderRadius.circular(14),
+                color: palette.surfaceMuted,
+                borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
-                note,
+                '\u201C$note\u201D',
                 style: TextStyle(
-                  fontSize: 17,
-                  height: 1.4,
-                  color: context.palette.textPrimary,
+                  fontSize: 14,
+                  height: 1.45,
+                  color: palette.textPrimary,
                 ),
               ),
             )
@@ -128,57 +119,29 @@ class JoinRequestCard extends StatelessWidget {
             Text(
               AppConstants.noNoteAdded,
               style: TextStyle(
-                fontSize: 16,
+                fontSize: 13,
                 fontStyle: FontStyle.italic,
-                color: context.palette.textMuted,
+                color: palette.textMuted,
               ),
             ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           Row(
             children: [
               Expanded(
-                child: OutlinedButton(
+                child: CustomButton(
+                  label: AppConstants.decline,
+                  height: 48,
                   onPressed: busy ? null : onDecline,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: context.palette.textPrimary,
-                    minimumSize: const Size.fromHeight(52),
-                    side: BorderSide(color: context.palette.border),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    textStyle: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  child: const Text(AppConstants.decline),
                 ),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 10),
               Expanded(
-                child: FilledButton(
-                  onPressed: busy ? null : onVerify,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: context.palette.primary,
-                    minimumSize: const Size.fromHeight(52),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    textStyle: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  child: busy
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: AppColors.white,
-                          ),
-                        )
-                      : const Text(AppConstants.verify),
+                child: CustomButton.primary(
+                  icon: LucideIcons.check,
+                  label: AppConstants.verify,
+                  height: 48,
+                  isLoading: busy,
+                  onPressed: onVerify,
                 ),
               ),
             ],

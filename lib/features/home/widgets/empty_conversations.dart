@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:palvo/core/constants/app_constants.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:palvo/core/theme/app_palette.dart';
+import 'package:palvo/core/widgets/icon_tile.dart';
 
 /// Empty state for the direct messages section, with a call to action
 /// that starts a new conversation.
@@ -16,22 +18,19 @@ class EmptyConversations extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
       child: Column(
         children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              color: palette.primarySoft,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(Icons.chat_outlined, size: 22, color: palette.primary),
+          IconTile(
+            icon: LucideIcons.messageCircle,
+            size: 48,
+            background: palette.primarySoft,
+            foreground: palette.accent,
           ),
           const SizedBox(height: 16),
           Text(
             AppConstants.noConversations,
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.w700,
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
               color: palette.textPrimary,
             ),
           ),
@@ -42,7 +41,7 @@ class EmptyConversations extends StatelessWidget {
             style: TextStyle(
               fontSize: 14,
               height: 1.4,
-              color: palette.textSecondary,
+              color: palette.textMuted,
             ),
           ),
           const SizedBox(height: 20),
@@ -50,15 +49,16 @@ class EmptyConversations extends StatelessWidget {
             onPressed: onStart,
             style: TextButton.styleFrom(
               backgroundColor: palette.primarySoft,
-              foregroundColor: palette.onPrimarySoft,
+              foregroundColor: palette.accent,
+              minimumSize: const Size(44, 44),
               shape: const StadiumBorder(),
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
               textStyle: const TextStyle(
                 fontSize: 15,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w700,
               ),
             ),
-            icon: const Icon(Icons.add, size: 20),
+            icon: const Icon(LucideIcons.plus, size: 18),
             label: const Text(AppConstants.startConversation),
           ),
         ],

@@ -3,6 +3,8 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:palvo/core/widgets/page_header.dart';
 import 'package:palvo/core/constants/app_constants.dart';
 import 'package:palvo/core/theme/app_palette.dart';
 import 'package:palvo/core/utils/time_ago.dart';
@@ -69,6 +71,14 @@ class _ThreadScreenState extends State<ThreadScreen> {
   /// Marks the thread read shortly after a burst of live replies.
   Timer? _markReadTimer;
 
+  /// Replies that were unread when the thread opened, or arrived from
+  /// someone else while it's open. The newest of them is highlighted.
+  final Set<String> _newIds = {};
+
+  /// Unread replies according to the Threads tab, read before opening
+  /// marks them read. Null once applied to the first load.
+  int? _unreadOnOpen;
+
   /// Read once, so [dispose] can still reach it.
   late final SpacesRepository _repository = context.read<SpacesRepository>();
 
@@ -79,6 +89,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
     super.initState();
     _myId = currentUserIdOf(context);
     _parent = widget.parent;
+    _unreadOnOpen = _unreadFromThreadsTab();
     _changesSub = _repository
         .threadChangesIn(widget.spaceId, widget.conversationId, widget.parentId)
         .listen(_onChange);
@@ -105,6 +116,36 @@ class _ThreadScreenState extends State<ThreadScreen> {
     }
   }
 
+  int _unreadFromThreadsTab() {
+    try {
+      final threads = context.read<ThreadsCubit>().state.threads ?? const [];
+      for (final thread in threads) {
+        if (thread.parent.id == widget.parentId) return thread.unreadReplies;
+      }
+    } on ProviderNotFoundException {
+      // Opened on its own (e.g. in a test).
+    }
+    return 0;
+  }
+
+  /// Marks the last [count] replies from others as new.
+  void _markNewest(int count) {
+    for (final reply in _replies.reversed) {
+      if (count <= 0) break;
+      if (reply.authorId == _myId || reply.pending) continue;
+      _newIds.add(reply.id);
+      count--;
+    }
+  }
+
+  /// The newest reply to highlight, if any.
+  String? get _highlightedId {
+    for (final reply in _replies.reversed) {
+      if (_newIds.contains(reply.id)) return reply.id;
+    }
+    return null;
+  }
+
   Future<void> _load() async {
     if (_parent == null) setState(() => _loading = true);
     try {
@@ -121,6 +162,11 @@ class _ThreadScreenState extends State<ThreadScreen> {
           ..insertAll(0, page.replies);
         _loading = false;
         _error = null;
+        final unread = _unreadOnOpen;
+        if (unread != null) {
+          _markNewest(unread);
+          _unreadOnOpen = null;
+        }
       });
       unawaited(_markRead());
     } catch (e) {
@@ -181,6 +227,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
               firstPending == -1 ? _replies.length : firstPending,
               message,
             );
+            if (message.authorId != _myId) _newIds.add(message.id);
           }
         case MessageEdited(:final message):
           if (message.id == widget.parentId) {
@@ -287,24 +334,53 @@ class _ThreadScreenState extends State<ThreadScreen> {
       ..showSnackBar(SnackBar(content: Text(e.toString())));
   }
 
-  /// The parent, a reply-count divider, then replies with day dividers.
+  /// The parent on a surface band, a reply-count header, then replies
+  /// with day dividers.
   List<Widget> _rows(ChannelMessage parent) {
+    final palette = context.palette;
     final count = _replies.where((r) => !r.pending && !r.deleted).length;
+    final highlighted = _highlightedId;
     final rows = <Widget>[
-      MessageTile(key: ValueKey(parent.id), message: parent, showThread: false),
+      Container(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        decoration: BoxDecoration(
+          color: palette.surface,
+          border: Border(bottom: BorderSide(color: palette.border)),
+        ),
+        child: MessageTile(
+          key: ValueKey(parent.id),
+          message: parent,
+          showThread: false,
+        ),
+      ),
       if (_replies.isEmpty)
         Padding(
           padding: const EdgeInsets.all(24),
           child: Text(
             _loading ? '' : AppConstants.noRepliesYet,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 15, color: context.palette.textMuted),
+            style: TextStyle(fontSize: 14, color: palette.textMuted),
           ),
         )
       else
-        DayDivider(
-          label:
-              '$count ${count == 1 ? AppConstants.reply : AppConstants.replies}',
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
+          child: Row(
+            children: [
+              Text(
+                '$count ${count == 1 ? AppConstants.reply : AppConstants.replies}'
+                    .toUpperCase(),
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1,
+                  color: palette.textMuted,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(child: Divider(thickness: 1, color: palette.divider)),
+            ],
+          ),
         ),
     ];
     for (var i = 0; i < _replies.length; i++) {
@@ -313,7 +389,13 @@ class _ThreadScreenState extends State<ThreadScreen> {
       if (!isSameDay(previous.sentAt, reply.sentAt)) {
         rows.add(DayDivider(label: dayLabel(reply.sentAt)));
       }
-      rows.add(MessageTile(key: ValueKey(reply.id), message: reply));
+      rows.add(
+        MessageTile(
+          key: ValueKey(reply.id),
+          message: reply,
+          isNew: reply.id == highlighted,
+        ),
+      );
     }
     return rows;
   }
@@ -343,7 +425,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
     final rows = _rows(parent);
     return ListView.builder(
       controller: _scrollController,
-      padding: const EdgeInsets.only(top: 12, bottom: 8),
+      padding: const EdgeInsets.only(bottom: 8),
       itemCount: rows.length + (_loading ? 1 : 0),
       itemBuilder: (context, index) => index == rows.length
           ? const Padding(
@@ -359,68 +441,12 @@ class _ThreadScreenState extends State<ThreadScreen> {
     final following = _following;
     return Scaffold(
       backgroundColor: context.palette.background,
-      appBar: AppBar(
-        backgroundColor: context.palette.surface,
-        surfaceTintColor: context.palette.surface,
-        scrolledUnderElevation: 0,
-        toolbarHeight: 72,
-        titleSpacing: 0,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back_ios_new,
-            size: 20,
-            color: context.palette.textPrimary,
-          ),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              AppConstants.thread,
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-                color: context.palette.textPrimary,
-              ),
-            ),
-            Text(
-              widget.conversationLabel,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 14, color: context.palette.textMuted),
-            ),
-          ],
-        ),
-        actions: [
-          if (following != null)
-            TextButton.icon(
-              onPressed: _toggleFollow,
-              icon: Icon(
-                following
-                    ? Icons.notifications_active
-                    : Icons.notifications_none,
-                size: 20,
-              ),
-              label: Text(
-                following ? AppConstants.following : AppConstants.follow,
-              ),
-              style: TextButton.styleFrom(
-                foregroundColor: following
-                    ? context.palette.primary
-                    : context.palette.textSecondary,
-              ),
-            ),
-          const SizedBox(width: 8),
-        ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Divider(
-            height: 1,
-            thickness: 1,
-            color: context.palette.border,
-          ),
-        ),
+      appBar: ChatAppBar(
+        title: AppConstants.thread,
+        subtitle: widget.conversationLabel,
+        trailing: following == null
+            ? null
+            : _FollowPill(following: following, onTap: _toggleFollow),
       ),
       body: Column(
         children: [
@@ -433,12 +459,57 @@ class _ThreadScreenState extends State<ThreadScreen> {
           if (widget.canPost)
             MessageComposer(
               controller: _composerController,
-              hint: AppConstants.replyHint,
+              hint: AppConstants.replyInThread,
               onSend: _send,
             )
           else
             ReadOnlyNote(text: widget.readOnlyNote ?? ''),
         ],
+      ),
+    );
+  }
+}
+
+/// Follow toggle: mint with a bell while following, neutral otherwise.
+class _FollowPill extends StatelessWidget {
+  final bool following;
+  final VoidCallback onTap;
+
+  const _FollowPill({required this.following, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final foreground = following ? palette.success : palette.textSecondary;
+    return Material(
+      color: following ? palette.successSoft : palette.surfaceMuted,
+      shape: const StadiumBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          height: 40,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                following ? LucideIcons.bell : LucideIcons.bellOff,
+                size: 15,
+                color: foreground,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                following ? AppConstants.following : AppConstants.follow,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: foreground,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

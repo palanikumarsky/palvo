@@ -2,13 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:palvo/core/theme/app_palette.dart';
 import 'package:palvo/core/constants/app_constants.dart';
-import 'package:palvo/core/theme/app_text_styles.dart';
 import 'package:palvo/core/utils/setup_code_formatter.dart';
 import 'package:palvo/core/utils/validators.dart';
 import 'package:palvo/core/widgets/custom_banner.dart';
 import 'package:palvo/core/widgets/custom_button.dart';
 import 'package:palvo/core/widgets/custom_text_form_field.dart';
+import 'package:palvo/core/widgets/field_styles.dart';
+import 'package:palvo/core/widgets/page_header.dart';
 import 'package:palvo/features/auth/bloc/auth_bloc.dart';
+import 'package:palvo/features/auth/widgets/auth_header.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -22,16 +24,24 @@ class _SignupScreenState extends State<SignupScreen> {
   final TextEditingController nameController = TextEditingController();
   final TextEditingController emailController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
-  final TextEditingController confirmPasswordController =
-      TextEditingController();
   final TextEditingController setupCodeController = TextEditingController();
+
+  /// The failure shown above the button. Every sign-up failure is the same
+  /// generic message, so there's nothing to attach to a single field.
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    // Repaint the password rule as it's typed.
+    passwordController.addListener(() => setState(() {}));
+  }
 
   @override
   void dispose() {
     nameController.dispose();
     emailController.dispose();
     passwordController.dispose();
-    confirmPasswordController.dispose();
     setupCodeController.dispose();
     super.dispose();
   }
@@ -56,98 +66,88 @@ class _SignupScreenState extends State<SignupScreen> {
     // AuthBloc is app-wide; only react while this screen is on top.
     if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
 
-    if (state is SignInFailure) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(state.error.message)));
+    if (state is SignInInProgress && _error != null) {
+      setState(() => _error = null);
+    } else if (state is SignInFailure) {
+      setState(() => _error = state.error.message);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final double spaceHeight = 5.0;
     final palette = context.palette;
+    final passwordMet = passwordController.text.length >= 8;
     return Scaffold(
       backgroundColor: palette.authBackground,
-      appBar: AppBar(
-        backgroundColor: palette.authBackground,
-        title: Text(
-          AppConstants.createYourAccount,
-          style: TextStyles.blackBold20.copyWith(color: palette.textPrimary),
-        ),
-      ),
       body: SafeArea(
         child: Form(
           key: _formKey,
           child: Column(
             children: [
-              // Scrollable fields
               Expanded(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
+                  padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      SizedBox(height: spaceHeight),
+                      const AppBackButton(),
+                      const SizedBox(height: 24),
+                      const Headline(AppConstants.createYourAccount),
+                      const SizedBox(height: 16),
                       const CustomBanner(
-                        message:
-                            'Palvo is invite-only right now. Use the email and setup code you were given.',
+                        message: AppConstants.inviteOnlyNotice,
                       ),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 24),
                       CustomTextFormField(
                         controller: nameController,
                         label: AppConstants.name,
                         hintText: AppConstants.enterName,
+                        textCapitalization: TextCapitalization.words,
+                        textInputAction: TextInputAction.next,
+                        autofillHints: const [AutofillHints.name],
                         validator: Validators.name,
                       ),
-                      SizedBox(height: spaceHeight),
+                      const SizedBox(height: 18),
                       CustomTextFormField(
                         controller: emailController,
                         label: AppConstants.email,
                         hintText: AppConstants.enterEmail,
                         keyboardType: TextInputType.emailAddress,
+                        autocorrect: false,
+                        textInputAction: TextInputAction.next,
+                        autofillHints: const [AutofillHints.email],
                         validator: Validators.email,
                       ),
-                      SizedBox(height: spaceHeight),
+                      const SizedBox(height: 18),
                       CustomTextFormField(
                         controller: setupCodeController,
-                        label: 'Setup code',
+                        label: AppConstants.setupCode,
                         hintText: 'XXXX-XXXX-XXXX',
-                        keyboardType: TextInputType
-                            .visiblePassword, // letters+numbers, no emoji/suggestions bar
+                        // Letters and numbers, no emoji or suggestions bar.
+                        keyboardType: TextInputType.visiblePassword,
                         autocorrect: false,
+                        textInputAction: TextInputAction.next,
                         inputFormatters: [SetupCodeFormatter()],
                         validator: Validators.setupCode,
-                        style: const TextStyle(
-                          fontFamily:
-                              'monospace', // fixed-width like the mockup
-                          fontFamilyFallback: ['Courier'], // iOS fallback
-                          fontSize: 18,
-                          letterSpacing: 2,
-                        ),
+                        style: inviteCodeTextStyle,
+                        helperText: AppConstants.setupCodeHelp,
                       ),
-                      SizedBox(height: spaceHeight),
+                      const SizedBox(height: 18),
                       CustomTextFormField(
                         controller: passwordController,
                         label: AppConstants.password,
                         hintText: AppConstants.enterPassword,
                         isPassword: true,
+                        textInputAction: TextInputAction.done,
+                        autofillHints: const [AutofillHints.newPassword],
                         validator: Validators.password,
+                        onFieldSubmitted: (_) => _onCreateAccount(),
+                        helper: passwordMet
+                            ? const FieldMessage.success(
+                                AppConstants.passwordRule,
+                              )
+                            : const FieldMessage(AppConstants.passwordRule),
                       ),
-                      const SizedBox(height: 20),
-                      CustomTextFormField(
-                        controller: confirmPasswordController,
-                        label: AppConstants.confirmPassword,
-                        hintText: AppConstants.confirmPassword,
-                        isPassword: true,
-                        validator: Validators.confirmPassword(
-                          () => passwordController.text,
-                        ),
-                      ),
-                      const SizedBox(height: 20),
                     ],
                   ),
                 ),
@@ -155,17 +155,31 @@ class _SignupScreenState extends State<SignupScreen> {
 
               // Fixed bottom button
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
                 child: BlocConsumer<AuthBloc, AuthState>(
                   listener: _onAuthStateChanged,
-                  builder: (context, state) => CustomButton(
-                    label: AppConstants.createAccount,
-                    isBackgroundColor: true,
-                    isLoading: state is SignInInProgress,
-                    onPressed: _onCreateAccount,
+                  builder: (context, state) => Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (_error != null) ...[
+                        CustomBanner.error(message: _error!),
+                        const SizedBox(height: 12),
+                      ],
+                      CustomButton.primary(
+                        label: AppConstants.createAccountButton,
+                        isLoading: state is SignInInProgress,
+                        onPressed: _onCreateAccount,
+                      ),
+                    ],
                   ),
                 ),
               ),
+              AuthFooterLink(
+                prompt: AppConstants.alreadyHaveAccount,
+                action: AppConstants.signIn,
+                onTap: () => Navigator.of(context).maybePop(),
+              ),
+              const SizedBox(height: 8),
             ],
           ),
         ),

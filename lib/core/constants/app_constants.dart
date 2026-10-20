@@ -2,7 +2,7 @@ class AppConstants {
   // App
   static const String appName = "Palvo";
   static const String bundleId = "com.palvo.app";
-  static const String tagline = "Palvo · People Always Linked, Verified Online";
+  static const String tagline = "People Always Linked, Verified Online";
 
   // Navigation
   static const String home = "Home";
@@ -17,9 +17,6 @@ class AppConstants {
   static const String themeSystem = "System";
   static const String themeLight = "Light";
   static const String themeDark = "Dark";
-  static const String themeSystemHint = "Follows device";
-  static const String themeLightHint = "Always light";
-  static const String themeDarkHint = "Always dark";
   static const String mySpaces = "My Spaces";
   static const String noSpaces = "You haven't joined any spaces yet";
   static const String account = "Account";
@@ -38,6 +35,11 @@ class AppConstants {
   static const String waitingForAdmin = "Waiting for an admin";
   static const String joinWithCode = "Join with code";
   static const String newSpace = "New space";
+  static const String spaces = "Spaces";
+  static const String noSpaceYet = "No space to open yet";
+  static const String noSpaceYetBody =
+      "Join a space with an invite code from its admin, or start your own.";
+  static const String waitingForApproval = "Waiting for approval";
 
   // New space
   static const String spaceName = "Space name";
@@ -62,6 +64,7 @@ class AppConstants {
   static const String inviteCode = "Invite code";
   static const String youreInvitedTo = "You're invited to";
   static const String invitedBy = "Invited by";
+  static const String codeExpires = "Code expires";
   static const String noteForAdmins = "Note for the admins";
   static const String joinFooter =
       "An admin checks every request. You'll see the space once they verify you.";
@@ -70,7 +73,7 @@ class AppConstants {
   // Request sent
   static const String requestSent = "Request sent";
   static const String requestSentBody =
-      "admins will review it. You'll get a notification here as soon as you're verified.";
+      "admins will review it. You'll see the update here as soon as you're verified.";
   static const String yourNote = "Your note";
   static const String inviteAccepted = "Invite code accepted";
   static const String justNow = "Just now";
@@ -81,6 +84,16 @@ class AppConstants {
   static const String youreOwner = "You're the owner";
   static const String youreAdmin = "You're an admin";
   static const String youreMember = "You're a member";
+
+  // You're in
+  static const String youreIn = "You're in";
+  static const String youreInBody =
+      ". You can now see its channels and message its members.";
+  static const String startHere = "Start here";
+  static const String generalHint = "Everyone in the space";
+  static const String announcementsHint = "Admins post here, everyone reads";
+  static const String openGeneral = "Open #general";
+  static const String seeAllChannels = "See all channels";
 
   // Members
   static const String members = "Members";
@@ -148,7 +161,7 @@ class AppConstants {
   static const String filterConversations = "Filter conversations";
   static const String newMessage = "New message";
   static const String messageDeleted = "Message deleted";
-  static const String noMessagesYet = "No messages yet";
+  static const String noMessagesYet = "No messages yet · say hi";
   static const String noConversations = "No conversations yet";
   static const String noConversationsHint =
       "Start a chat with a teammate.\nMessages will show up here.";
@@ -187,18 +200,29 @@ class AppConstants {
   static const String noThreadsBody =
       "Reply to a message, or long-press it and reply in its thread. Threads you're in show up here, with unread replies first.";
   static const String directMessageTitle = "Direct message";
+  static const String allRead = "all read";
 
   // Actions
-  static const String signIn = "Sign In";
+  static const String signIn = "Sign in";
   static const String signUp = "Sign Up";
   static const String logout = "Logout";
   static const String submit = "Submit";
   static const String createAccount = "Create an account";
+  static const String createAccountButton = "Create account";
 
   // Auth screen titles & prompts
   static const String welcome = "Welcome to Palvo";
   static const String createYourAccount = "Create your account";
-  static const String signInPrompt = "Please sign in to continue";
+  static const String signInPrompt =
+      "Use the email and password for your Palvo account.";
+  static const String welcomeBack = "Welcome back";
+  static const String forgotPasswordHelp =
+      "Forgot your password? Ask a Palvo admin to reset your access.";
+  static const String inviteOnlyNotice =
+      "Palvo is invite-only right now. Use the email a Palvo admin added, and the setup code they gave you.";
+  static const String setupCodeHelp =
+      "12 characters. Dashes, spaces and case don't matter. Works once and expires after 7 days.";
+  static const String passwordRule = "At least 8 characters";
   static const String signUpPrompt = "Create an account to get started";
   static const String forgotPassword = "Forgot Password?";
   static const String alreadyHaveAccount = "Already have an account?";
@@ -211,8 +235,8 @@ class AppConstants {
   static const String email = "Email";
   static const String emailAddress = "Email Address";
   static const String password = "Password";
-  static const String confirmPassword = "Confirm Password";
-  static const String setupCode = "Setup Code";
+  static const String confirmPassword = "Confirm password";
+  static const String setupCode = "Setup code";
 
   // Form field hints
   static const String enterName = "Enter your name";

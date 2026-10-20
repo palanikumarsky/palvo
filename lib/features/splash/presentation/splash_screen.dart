@@ -2,7 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:palvo/core/network/dio_client.dart';
-import 'package:palvo/core/theme/app_palette.dart';
+import 'package:palvo/core/theme/app_colors.dart';
 import 'package:palvo/core/constants/asset_paths.dart';
 import 'package:palvo/mock/mock_config.dart';
 
@@ -27,7 +27,7 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: context.palette.primary,
+      backgroundColor: AppColors.splash,
       body: SizedBox.expand(
         child: Image.asset(AssetPaths.splashGif, fit: BoxFit.contain),
       ),

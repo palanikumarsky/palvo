@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:palvo/core/theme/app_palette.dart';
 import 'package:palvo/core/constants/app_constants.dart';
-import 'package:palvo/core/theme/app_colors.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:palvo/core/widgets/custom_button.dart';
+import 'package:palvo/core/widgets/dashed_border.dart';
+import 'package:palvo/core/widgets/sheet_title.dart';
 import 'package:palvo/features/home/widgets/unread_badge.dart';
 import 'package:palvo/features/profile/models/space.dart';
 import 'package:palvo/features/profile/widgets/space_tile.dart';
@@ -35,7 +38,7 @@ class SpaceSwitcherSheet extends StatelessWidget {
     return showModalBottomSheet<Space>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      showDragHandle: true,
       builder: (_) => SpaceSwitcherSheet(
         spaces: spaces,
         current: current,
@@ -48,86 +51,51 @@ class SpaceSwitcherSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return SafeArea(
-      child: Container(
-        margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
-        decoration: BoxDecoration(
-          color: context.palette.surface,
-          borderRadius: BorderRadius.circular(32),
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 5,
-                  decoration: BoxDecoration(
-                    color: context.palette.divider,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                ),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SheetTitle(AppConstants.switchSpace),
+            const SizedBox(height: 12),
+            for (final space in spaces) ...[
+              _SpaceRow(
+                space: space,
+                selected: space.id == current.id,
+                unreadCount: unreadCounts[space.id] ?? 0,
+                onTap: () => Navigator.of(context).pop(space),
               ),
-              const SizedBox(height: 20),
-              Row(
-                children: [
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      AppConstants.switchSpace,
-                      style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w700,
-                        color: context.palette.textPrimary,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: Icon(Icons.close, color: context.palette.textPrimary),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              for (final space in spaces)
-                _SpaceRow(
-                  space: space,
-                  selected: space.id == current.id,
-                  unreadCount: unreadCounts[space.id] ?? 0,
-                  onTap: () => Navigator.of(context).pop(space),
-                ),
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Divider(
-                  height: 1,
-                  thickness: 1,
-                  color: context.palette.border,
-                ),
-              ),
-              Row(
-                children: [
-                  Expanded(
-                    child: _ActionButton(
-                      icon: Icons.link,
-                      label: AppConstants.joinWithCode,
-                      onPressed: onJoinWithCode,
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: _ActionButton(
-                      icon: Icons.add,
-                      label: AppConstants.newSpace,
-                      onPressed: onNewSpace,
-                    ),
-                  ),
-                ],
-              ),
+              const SizedBox(height: 8),
             ],
-          ),
+            Padding(
+              padding: const EdgeInsets.only(top: 4, bottom: 16),
+              child: Divider(height: 1, thickness: 1, color: palette.divider),
+            ),
+            Row(
+              children: [
+                Expanded(
+                  child: CustomButton(
+                    icon: LucideIcons.link,
+                    label: AppConstants.joinWithCode,
+                    height: 48,
+                    onPressed: onJoinWithCode,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: CustomButton(
+                    icon: LucideIcons.plus,
+                    label: AppConstants.newSpace,
+                    height: 48,
+                    onPressed: onNewSpace,
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );
@@ -162,109 +130,79 @@ class _SpaceRow extends StatelessWidget {
         : role;
   }
 
-  Widget? _trailing(BuildContext context) {
+  Widget? _trailing(AppPalette palette) {
     if (_pending) return RoleChip(role: space.role, status: space.status);
-    if (selected) return Icon(Icons.check, color: context.palette.primary);
+    if (selected) {
+      return Container(
+        width: 24,
+        height: 24,
+        decoration: BoxDecoration(
+          color: palette.primary,
+          shape: BoxShape.circle,
+        ),
+        child: const Icon(LucideIcons.check, size: 14, color: Colors.white),
+      );
+    }
     if (unreadCount > 0) return UnreadBadge(count: unreadCount);
     return null;
   }
 
   @override
   Widget build(BuildContext context) {
-    final trailing = _trailing(context);
+    final palette = context.palette;
+    final trailing = _trailing(palette);
+    final radius = BorderRadius.circular(16);
 
-    return Material(
-      color: selected ? context.palette.primarySoft : Colors.transparent,
-      borderRadius: BorderRadius.circular(16),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        // A pending membership can't be opened until it's approved.
-        onTap: _pending ? null : onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-          child: Opacity(
-            opacity: _pending ? 0.6 : 1,
-            child: Row(
+    final Widget row = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      child: Row(
+        children: [
+          SpaceAvatar(space: space, size: 44, muted: _pending),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: space.color,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    space.initial,
-                    style: const TextStyle(
-                      color: AppColors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                    ),
+                Text(
+                  space.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: _pending ? palette.textMuted : palette.textPrimary,
                   ),
                 ),
-                const SizedBox(width: 20),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        space.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                          color: context.palette.textPrimary,
-                        ),
-                      ),
-                      Text(
-                        _subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: context.palette.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
+                Text(
+                  _subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12.5, color: palette.textMuted),
                 ),
-                if (trailing != null) ...[const SizedBox(width: 12), trailing],
               ],
             ),
           ),
-        ),
+          if (trailing != null) ...[const SizedBox(width: 12), trailing],
+        ],
       ),
     );
-  }
-}
 
-class _ActionButton extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback? onPressed;
+    // A pending membership is dashed and can't be opened until approved.
+    if (_pending) {
+      return DashedBorder(color: palette.border, child: row);
+    }
 
-  const _ActionButton({
-    required this.icon,
-    required this.label,
-    this.onPressed,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return OutlinedButton.icon(
-      onPressed: onPressed,
-      style: OutlinedButton.styleFrom(
-        foregroundColor: context.palette.textPrimary,
-        iconColor: context.palette.primary,
-        minimumSize: const Size.fromHeight(56),
-        side: BorderSide(color: context.palette.border),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+    return Material(
+      color: selected ? palette.primarySoft : Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: radius,
+        side: BorderSide(
+          color: selected ? palette.primary : Colors.transparent,
+          width: 1.5,
+        ),
       ),
-      icon: Icon(icon, size: 22),
-      label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(onTap: onTap, child: row),
     );
   }
 }

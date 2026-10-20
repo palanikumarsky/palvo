@@ -3,7 +3,12 @@ import 'package:palvo/core/theme/app_palette.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:palvo/core/constants/app_constants.dart';
 import 'package:palvo/core/utils/validators.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:palvo/core/widgets/custom_banner.dart';
 import 'package:palvo/core/widgets/custom_button.dart';
+import 'package:palvo/core/widgets/focus_glow.dart';
+import 'package:palvo/core/widgets/icon_tile.dart';
+import 'package:palvo/core/widgets/page_header.dart';
 import 'package:palvo/core/widgets/field_styles.dart';
 import 'package:palvo/features/profile/data/spaces_repository.dart';
 import 'package:palvo/features/profile/models/space.dart';
@@ -13,14 +18,21 @@ enum _SpaceType {
     'organization',
     AppConstants.organization,
     AppConstants.organizationHint,
+    LucideIcons.building2,
   ),
-  community('community', AppConstants.community, AppConstants.communityHint);
+  community(
+    'community',
+    AppConstants.community,
+    AppConstants.communityHint,
+    LucideIcons.users,
+  );
 
   final String apiValue;
   final String label;
   final String hint;
+  final IconData icon;
 
-  const _SpaceType(this.apiValue, this.label, this.hint);
+  const _SpaceType(this.apiValue, this.label, this.hint, this.icon);
 }
 
 /// Form for creating a space. Pops with the created [Space].
@@ -76,67 +88,45 @@ class _NewSpaceScreenState extends State<NewSpaceScreen> {
 
     return Scaffold(
       backgroundColor: context.palette.background,
-      appBar: AppBar(
-        backgroundColor: context.palette.surface,
-        surfaceTintColor: context.palette.surface,
-        scrolledUnderElevation: 0,
-        toolbarHeight: 72,
-        titleSpacing: 0,
-        leading: IconButton(
-          icon: Icon(Icons.close, color: context.palette.textPrimary),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        title: Text(
-          AppConstants.newSpace,
-          style: TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.w700,
-            color: context.palette.textPrimary,
-          ),
-        ),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Divider(
-            height: 1,
-            thickness: 1,
-            color: context.palette.border,
-          ),
-        ),
-      ),
       body: SafeArea(
-        top: false,
         child: Form(
           key: _formKey,
           child: Column(
             children: [
+              const PageHeader(title: AppConstants.newSpace, close: true),
               Expanded(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const FieldLabel(AppConstants.spaceName),
-                      TextFormField(
-                        controller: _nameController,
-                        textCapitalization: TextCapitalization.words,
-                        textInputAction: TextInputAction.next,
-                        validator: Validators.spaceName,
-                        style: TextStyle(
-                          fontSize: 18,
-                          color: context.palette.textPrimary,
+                      FocusGlow(
+                        child: TextFormField(
+                          controller: _nameController,
+                          textCapitalization: TextCapitalization.words,
+                          textInputAction: TextInputAction.next,
+                          validator: Validators.spaceName,
+                          style: TextStyle(
+                            fontSize: 15,
+                            color: context.palette.textPrimary,
+                          ),
+                          onTapOutside: (_) =>
+                              FocusManager.instance.primaryFocus?.unfocus(),
+                          decoration: filledInputDecoration(
+                            context,
+                            hideErrorText: false,
+                          ),
                         ),
-                        onTapOutside: (_) =>
-                            FocusManager.instance.primaryFocus?.unfocus(),
-                        decoration: filledInputDecoration(context),
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 20),
                       const FieldLabel(AppConstants.spaceType),
                       IntrinsicHeight(
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             for (final type in _SpaceType.values) ...[
-                              if (type.index > 0) const SizedBox(width: 16),
+                              if (type.index > 0) const SizedBox(width: 10),
                               Expanded(
                                 child: _TypeCard(
                                   type: type,
@@ -149,61 +139,57 @@ class _NewSpaceScreenState extends State<NewSpaceScreen> {
                         ),
                       ),
                       if (isOrganization) ...[
-                        const SizedBox(height: 24),
+                        const SizedBox(height: 20),
                         const FieldLabel(
                           AppConstants.workEmailDomain,
                           suffix: AppConstants.optional,
                         ),
-                        TextFormField(
-                          controller: _domainController,
-                          keyboardType: TextInputType.url,
-                          autocorrect: false,
-                          enableSuggestions: false,
-                          validator: Validators.emailDomain,
-                          style: TextStyle(
-                            fontSize: 18,
-                            color: context.palette.textPrimary,
-                          ),
-                          onTapOutside: (_) =>
-                              FocusManager.instance.primaryFocus?.unfocus(),
-                          decoration: filledInputDecoration(
-                            context,
-                            hint: 'example.com',
-                            prefixIcon: Padding(
-                              padding: const EdgeInsets.only(
-                                left: 20,
-                                right: 8,
-                              ),
-                              child: Text(
-                                '@',
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  color: context.palette.textMuted,
+                        FocusGlow(
+                          child: TextFormField(
+                            controller: _domainController,
+                            keyboardType: TextInputType.url,
+                            autocorrect: false,
+                            enableSuggestions: false,
+                            validator: Validators.emailDomain,
+                            style: TextStyle(
+                              fontSize: 15,
+                              color: context.palette.textPrimary,
+                            ),
+                            onTapOutside: (_) =>
+                                FocusManager.instance.primaryFocus?.unfocus(),
+                            decoration: filledInputDecoration(
+                              context,
+                              hint: 'example.com',
+                              hideErrorText: false,
+                              prefixIcon: Center(
+                                widthFactor: 1,
+                                child: Padding(
+                                  padding: const EdgeInsets.only(
+                                    left: 16,
+                                    right: 6,
+                                  ),
+                                  child: Icon(
+                                    LucideIcons.atSign,
+                                    size: 16,
+                                    color: context.palette.textMuted,
+                                  ),
                                 ),
                               ),
                             ),
                           ),
                         ),
-                        const SizedBox(height: 10),
-                        Text(
-                          AppConstants.workEmailDomainHelp,
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: context.palette.textMuted,
-                          ),
-                        ),
+                        const FieldMessage(AppConstants.workEmailDomainHelp),
                       ],
-                      const SizedBox(height: 28),
+                      const SizedBox(height: 20),
                       const _InfoBox(),
                     ],
                   ),
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-                child: CustomButton(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                child: CustomButton.primary(
                   label: AppConstants.createSpace,
-                  isBackgroundColor: true,
                   isLoading: _submitting,
                   onPressed: _submit,
                 ),
@@ -229,36 +215,48 @@ class _TypeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Material(
-      color: selected ? context.palette.primarySoft : context.palette.surface,
+      color: selected ? palette.primarySoft : palette.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: selected
-            ? BorderSide(color: context.palette.primary, width: 2)
-            : BorderSide(color: context.palette.border),
+        side: BorderSide(
+          color: selected ? palette.primary : palette.border,
+          width: selected ? 1.5 : 1,
+        ),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              IconTile(
+                icon: type.icon,
+                size: 36,
+                background: selected ? palette.primary : palette.surfaceMuted,
+                foreground: selected
+                    ? palette.onPrimary
+                    : palette.textSecondary,
+              ),
+              const SizedBox(height: 12),
               Text(
                 type.label,
                 style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: context.palette.textPrimary,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: palette.textPrimary,
                 ),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 2),
               Text(
                 type.hint,
                 style: TextStyle(
-                  fontSize: 14,
-                  color: context.palette.textMuted,
+                  fontSize: 12.5,
+                  height: 1.35,
+                  color: palette.textMuted,
                 ),
               ),
             ],
@@ -269,43 +267,23 @@ class _TypeCard extends StatelessWidget {
   }
 }
 
+/// What happens next, in an indigo info card.
 class _InfoBox extends StatelessWidget {
   const _InfoBox();
 
   @override
   Widget build(BuildContext context) {
-    const bold = TextStyle(fontWeight: FontWeight.w700);
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: context.palette.surfaceMuted,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    const bold = TextStyle(fontWeight: FontWeight.w800);
+    return const CustomBanner(
+      message: '',
+      icon: LucideIcons.info,
+      rich: TextSpan(
         children: [
-          Icon(Icons.info_outline, size: 22, color: context.palette.primary),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Text.rich(
-              TextSpan(
-                children: [
-                  const TextSpan(text: "You'll be the owner. We'll create "),
-                  TextSpan(text: '#general', style: bold),
-                  const TextSpan(text: ' and '),
-                  TextSpan(text: '#announcements', style: bold),
-                  const TextSpan(text: ' (admins post, everyone reads).'),
-                ],
-              ),
-              style: TextStyle(
-                fontSize: 16,
-                height: 1.4,
-                color: context.palette.textPrimary,
-              ),
-            ),
-          ),
+          TextSpan(text: "You'll be the owner. We'll create "),
+          TextSpan(text: '#general', style: bold),
+          TextSpan(text: ' and '),
+          TextSpan(text: '#announcements', style: bold),
+          TextSpan(text: ' (admins post, everyone reads).'),
         ],
       ),
     );

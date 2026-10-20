@@ -4,7 +4,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:palvo/core/constants/app_constants.dart';
 import 'package:palvo/core/theme/app_colors.dart';
 import 'package:palvo/core/utils/slug.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:palvo/core/widgets/app_card.dart';
+import 'package:palvo/core/widgets/custom_button.dart';
 import 'package:palvo/core/widgets/field_styles.dart';
+import 'package:palvo/core/widgets/focus_glow.dart';
+import 'package:palvo/core/widgets/icon_tile.dart';
+import 'package:palvo/core/widgets/page_header.dart';
 import 'package:palvo/features/home/models/channel.dart';
 import 'package:palvo/features/members/models/space_member.dart';
 import 'package:palvo/features/profile/data/spaces_repository.dart';
@@ -123,185 +129,140 @@ class _NewChannelScreenState extends State<NewChannelScreen> {
 
     return Scaffold(
       backgroundColor: context.palette.background,
-      appBar: AppBar(
-        backgroundColor: context.palette.surface,
-        surfaceTintColor: context.palette.surface,
-        scrolledUnderElevation: 0,
-        toolbarHeight: 72,
-        titleSpacing: 0,
-        leading: IconButton(
-          icon: Icon(Icons.close, color: context.palette.textPrimary),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        title: Text(
-          AppConstants.newChannel,
-          style: TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.w700,
-            color: context.palette.textPrimary,
-          ),
-        ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: FilledButton(
-              onPressed: slug.isEmpty || _submitting ? null : _create,
-              style: FilledButton.styleFrom(
-                backgroundColor: context.palette.primary,
-                minimumSize: const Size(88, 48),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                textStyle: const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              child: _submitting
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: AppColors.white,
-                      ),
-                    )
-                  : const Text(AppConstants.create),
-            ),
-          ),
-        ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Divider(
-            height: 1,
-            thickness: 1,
-            color: context.palette.border,
-          ),
-        ),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
-        children: [
-          const FieldLabel(AppConstants.name),
-          TextField(
-            controller: _nameController,
-            autofocus: true,
-            textInputAction: TextInputAction.done,
-            onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
-            style: TextStyle(fontSize: 18, color: context.palette.textPrimary),
-            decoration: filledInputDecoration(
-              context,
-              hint: AppConstants.channelNameHint,
-              // Matches the channel list: # for public, lock for private.
-              prefixIcon: Padding(
-                padding: const EdgeInsets.only(left: 20, right: 8),
-                child: _isPrivate
-                    ? Icon(
-                        Icons.lock_outline,
-                        size: 22,
-                        color: context.palette.textSecondary,
-                      )
-                    : Text(
-                        '#',
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w600,
-                          color: context.palette.textSecondary,
-                        ),
-                      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            PageHeader(
+              title: AppConstants.newChannel,
+              close: true,
+              trailing: CustomButton.primary(
+                label: AppConstants.create,
+                height: 44,
+                expand: false,
+                isLoading: _submitting,
+                onPressed: slug.isEmpty ? null : _create,
               ),
             ),
-          ),
-          if (slug.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Text.rich(
-              TextSpan(
-                text: '${AppConstants.willBeSavedAs} ',
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                 children: [
-                  if (_isPrivate)
-                    WidgetSpan(
-                      alignment: PlaceholderAlignment.middle,
-                      child: Padding(
-                        padding: const EdgeInsets.only(right: 2),
-                        child: Icon(
-                          Icons.lock_outline,
-                          size: 15,
-                          color: context.palette.textPrimary,
+                  const FieldLabel(AppConstants.name),
+                  FocusGlow(
+                    child: TextField(
+                      controller: _nameController,
+                      autofocus: true,
+                      textInputAction: TextInputAction.done,
+                      onTapOutside: (_) =>
+                          FocusManager.instance.primaryFocus?.unfocus(),
+                      style: TextStyle(
+                        fontSize: 15,
+                        color: context.palette.textPrimary,
+                      ),
+                      decoration: filledInputDecoration(
+                        context,
+                        hint: AppConstants.channelNameHint,
+                        // Matches the channel list: # for public, lock for private.
+                        prefixIcon: Center(
+                          widthFactor: 1,
+                          child: Padding(
+                            padding: const EdgeInsets.only(left: 16, right: 8),
+                            child: Icon(
+                              _isPrivate ? LucideIcons.lock : LucideIcons.hash,
+                              size: 17,
+                              color: context.palette.textMuted,
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                  TextSpan(
-                    text: _isPrivate ? slug : '#$slug',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: context.palette.textPrimary,
+                  ),
+                  if (slug.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Text.rich(
+                      TextSpan(
+                        text: '${AppConstants.willBeSavedAs} ',
+                        children: [
+                          if (_isPrivate)
+                            WidgetSpan(
+                              alignment: PlaceholderAlignment.middle,
+                              child: Padding(
+                                padding: const EdgeInsets.only(right: 2),
+                                child: Icon(
+                                  LucideIcons.lock,
+                                  size: 12,
+                                  color: context.palette.textPrimary,
+                                ),
+                              ),
+                            ),
+                          TextSpan(
+                            text: _isPrivate ? slug : '#$slug',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: context.palette.textPrimary,
+                            ),
+                          ),
+                        ],
+                      ),
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: context.palette.textMuted,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 20),
+                  AppCard(
+                    child: Column(
+                      children: [
+                        _SwitchRow(
+                          icon: LucideIcons.lock,
+                          title: AppConstants.private,
+                          subtitle: AppConstants.privateHint,
+                          value: _isPrivate,
+                          onChanged: (v) => setState(() => _isPrivate = v),
+                        ),
+                        // Only owners and admins can restrict posting.
+                        if (_canManage) ...[
+                          Divider(
+                            height: 1,
+                            thickness: 1,
+                            color: context.palette.divider,
+                          ),
+                          _SwitchRow(
+                            icon: LucideIcons.megaphone,
+                            title: AppConstants.adminsOnlyPost,
+                            subtitle: AppConstants.adminsOnlyPostHint,
+                            value: _adminsOnlyPost,
+                            onChanged: (v) =>
+                                setState(() => _adminsOnlyPost = v),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
+                  // Public channels are open to everyone, so there's no one to add.
+                  if (_isPrivate) ...[
+                    const SizedBox(height: 20),
+                    const FieldLabel(AppConstants.addPeople),
+                    _PeoplePicker(
+                      people: _people,
+                      searchController: _searchController,
+                      onRemove: (m) => setState(() => _people.remove(m)),
+                    ),
+                    if (_searchController.text.trim().isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      _Suggestions(matches: _matches, onSelected: _add),
+                    ],
+                    FieldMessage(
+                      "You're added automatically. Only verified members of "
+                      '${widget.space.name} can be added.',
+                    ),
+                  ],
                 ],
-              ),
-              style: TextStyle(fontSize: 14, color: context.palette.textMuted),
-            ),
-          ],
-          const SizedBox(height: 24),
-          Container(
-            decoration: BoxDecoration(
-              color: context.palette.surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: context.palette.border),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              children: [
-                _SwitchRow(
-                  icon: Icons.lock_outline,
-                  title: AppConstants.private,
-                  subtitle: AppConstants.privateHint,
-                  value: _isPrivate,
-                  onChanged: (v) => setState(() => _isPrivate = v),
-                ),
-                // Only owners and admins can restrict posting.
-                if (_canManage) ...[
-                  Divider(
-                    height: 1,
-                    thickness: 1,
-                    color: context.palette.border,
-                  ),
-                  _SwitchRow(
-                    icon: Icons.campaign_outlined,
-                    title: AppConstants.adminsOnlyPost,
-                    subtitle: AppConstants.adminsOnlyPostHint,
-                    value: _adminsOnlyPost,
-                    onChanged: (v) => setState(() => _adminsOnlyPost = v),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          // Public channels are open to everyone, so there's no one to add.
-          if (_isPrivate) ...[
-            const SizedBox(height: 24),
-            const FieldLabel(AppConstants.addPeople),
-            _PeoplePicker(
-              people: _people,
-              searchController: _searchController,
-              onRemove: (m) => setState(() => _people.remove(m)),
-            ),
-            if (_searchController.text.trim().isNotEmpty) ...[
-              const SizedBox(height: 8),
-              _Suggestions(matches: _matches, onSelected: _add),
-            ],
-            const SizedBox(height: 12),
-            Text(
-              "You're added automatically. Only verified members of "
-              '${widget.space.name} can be added.',
-              style: TextStyle(
-                fontSize: 14,
-                height: 1.4,
-                color: context.palette.textMuted,
               ),
             ),
           ],
-        ],
+        ),
       ),
     );
   }
@@ -324,14 +285,20 @@ class _SwitchRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return InkWell(
       onTap: () => onChanged(!value),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 14, 12, 14),
+        padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
         child: Row(
           children: [
-            Icon(icon, size: 24, color: context.palette.textSecondary),
-            const SizedBox(width: 16),
+            IconTile(
+              icon: icon,
+              size: 36,
+              background: palette.surfaceMuted,
+              foreground: palette.textSecondary,
+            ),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -339,31 +306,19 @@ class _SwitchRow extends StatelessWidget {
                   Text(
                     title,
                     style: TextStyle(
-                      fontSize: 18,
+                      fontSize: 15,
                       fontWeight: FontWeight.w700,
-                      color: context.palette.textPrimary,
+                      color: palette.textPrimary,
                     ),
                   ),
                   Text(
                     subtitle,
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: context.palette.textMuted,
-                    ),
+                    style: TextStyle(fontSize: 12.5, color: palette.textMuted),
                   ),
                 ],
               ),
             ),
-            Switch(
-              value: value,
-              onChanged: onChanged,
-              activeTrackColor: context.palette.primary,
-              inactiveTrackColor: context.palette.textHint,
-              thumbColor: const WidgetStatePropertyAll(AppColors.white),
-              trackOutlineColor: const WidgetStatePropertyAll(
-                Colors.transparent,
-              ),
-            ),
+            Switch(value: value, onChanged: onChanged),
           ],
         ),
       ),
@@ -387,19 +342,19 @@ class _PeoplePicker extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
       decoration: BoxDecoration(
         color: context.palette.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: context.palette.border),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: context.palette.border, width: 1.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (people.isNotEmpty)
             Wrap(
-              spacing: 10,
-              runSpacing: 10,
+              spacing: 8,
+              runSpacing: 8,
               children: [
                 for (final m in people)
                   _PersonChip(member: m, onRemove: () => onRemove(m)),
@@ -408,15 +363,21 @@ class _PeoplePicker extends StatelessWidget {
           TextField(
             controller: searchController,
             onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
-            style: TextStyle(fontSize: 18, color: context.palette.textPrimary),
+            style: TextStyle(fontSize: 15, color: context.palette.textPrimary),
             decoration: InputDecoration(
               hintText: AppConstants.searchMembers,
-              hintStyle: TextStyle(color: context.palette.textHint),
-              border: InputBorder.none,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 8,
-                vertical: 16,
+              hintStyle: TextStyle(
+                fontSize: 15,
+                color: context.palette.textHint,
               ),
+              prefixIcon: Icon(
+                LucideIcons.search,
+                size: 17,
+                color: context.palette.textMuted,
+              ),
+              prefixIconConstraints: const BoxConstraints(minWidth: 32),
+              border: InputBorder.none,
+              contentPadding: const EdgeInsets.symmetric(vertical: 14),
             ),
           ),
         ],
@@ -434,7 +395,7 @@ class _PersonChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(6, 6, 4, 6),
+      padding: const EdgeInsets.fromLTRB(4, 4, 0, 4),
       decoration: BoxDecoration(
         color: context.palette.surfaceMuted,
         borderRadius: BorderRadius.circular(999),
@@ -443,13 +404,13 @@ class _PersonChip extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           CircleAvatar(
-            radius: 16,
+            radius: 12,
             backgroundColor: member.color,
             child: Text(
               member.initial,
               style: const TextStyle(
                 color: AppColors.white,
-                fontSize: 14,
+                fontSize: 11,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -461,8 +422,8 @@ class _PersonChip extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
                 color: context.palette.textPrimary,
               ),
             ),
@@ -472,9 +433,9 @@ class _PersonChip extends StatelessWidget {
             tooltip: 'Remove ${member.name}',
             visualDensity: VisualDensity.compact,
             icon: Icon(
-              Icons.close,
-              size: 18,
-              color: context.palette.textPrimary,
+              LucideIcons.x,
+              size: 14,
+              color: context.palette.textMuted,
             ),
           ),
         ],
@@ -493,13 +454,8 @@ class _Suggestions extends StatelessWidget {
   Widget build(BuildContext context) {
     // A Material, not a decorated Container, so ListTile ink splashes paint
     // on the card instead of underneath its background.
-    return Material(
-      color: context.palette.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: context.palette.border),
-      ),
-      clipBehavior: Clip.antiAlias,
+    return AppCard(
+      radius: 16,
       child: matches.isEmpty
           ? Padding(
               padding: const EdgeInsets.all(16),

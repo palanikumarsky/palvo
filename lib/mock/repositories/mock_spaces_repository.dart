@@ -18,6 +18,7 @@ import 'package:palvo/mock/fixtures/direct_messages.dart';
 import 'package:palvo/mock/fixtures/invites.dart';
 import 'package:palvo/mock/fixtures/members.dart';
 import 'package:palvo/mock/mock_config.dart';
+import 'package:palvo/features/profile/models/member_verified.dart';
 
 /// In-memory [SpacesRepository] that serves the active [MockScenario].
 class MockSpacesRepository implements SpacesRepository {
@@ -631,6 +632,9 @@ class MockSpacesRepository implements SpacesRepository {
 
   @override
   Stream<String> get conversationActivity => const Stream.empty();
+
+  @override
+  Stream<MemberVerified> get memberVerified => const Stream.empty();
 
   @override
   Stream<void> get liveUpdatesResumed => const Stream.empty();

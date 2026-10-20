@@ -7,6 +7,7 @@ import 'package:palvo/features/members/models/space_member.dart';
 import 'package:palvo/features/profile/models/space.dart';
 import 'package:palvo/features/profile/models/space_invite.dart';
 import 'package:palvo/features/threads/models/thread.dart';
+import 'package:palvo/features/profile/models/member_verified.dart';
 
 /// Contract for the signed-in user's spaces. Screens depend only on this, so
 /// the mock and real (dio) implementations can be swapped freely.
@@ -179,6 +180,9 @@ abstract class SpacesRepository {
   /// The conversation id whenever something in it may have changed its
   /// preview or unread count.
   Stream<String> get conversationActivity;
+
+  /// An admin verified one of the user's pending requests to join.
+  Stream<MemberVerified> get memberVerified;
 
   /// Fires after live updates were interrupted (network, app in the
   /// background). Anything shown may be stale: reload it.

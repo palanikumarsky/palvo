@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:palvo/core/theme/app_palette.dart';
 import 'package:palvo/core/constants/app_constants.dart';
 import 'package:palvo/core/theme/app_colors.dart';
@@ -34,22 +35,22 @@ class MemberTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(20, 14, actions.isEmpty ? 20 : 8, 14),
+      padding: EdgeInsets.fromLTRB(16, 10, actions.isEmpty ? 16 : 6, 10),
       child: Row(
         children: [
           CircleAvatar(
-            radius: 24,
+            radius: 20,
             backgroundColor: member.color,
             child: Text(
               member.initial,
               style: const TextStyle(
                 color: AppColors.white,
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
               ),
             ),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: 12),
           Expanded(
             child: Text.rich(
               TextSpan(
@@ -68,7 +69,7 @@ class MemberTile extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 18,
+                fontSize: 15,
                 fontWeight: FontWeight.w700,
                 color: context.palette.textPrimary,
               ),
@@ -80,7 +81,17 @@ class MemberTile extends StatelessWidget {
           ],
           if (actions.isNotEmpty)
             PopupMenuButton<MemberAction>(
-              icon: Icon(Icons.more_horiz, color: context.palette.textPrimary),
+              // 40px touch target.
+              iconSize: 20,
+              constraints: const BoxConstraints(minWidth: 160),
+              style: IconButton.styleFrom(
+                minimumSize: const Size(40, 40),
+                fixedSize: const Size(40, 40),
+              ),
+              icon: Icon(
+                LucideIcons.ellipsis,
+                color: context.palette.textMuted,
+              ),
               onSelected: onAction,
               itemBuilder: (_) => [
                 for (final action in actions)

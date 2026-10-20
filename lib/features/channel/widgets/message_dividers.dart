@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:palvo/core/theme/app_palette.dart';
 import 'package:palvo/core/constants/app_constants.dart';
+import 'package:palvo/core/widgets/status_pill.dart';
 
-/// Thin rule with a centered day label, e.g. "Today".
+/// Centred day pill, e.g. "Today".
 class DayDivider extends StatelessWidget {
   final String label;
 
@@ -10,57 +11,48 @@ class DayDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final line = Expanded(
-      child: Divider(thickness: 1, color: context.palette.divider),
-    );
+    final palette = context.palette;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-      child: Row(
-        children: [
-          line,
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-                color: context.palette.textSecondary,
-              ),
+      child: Center(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          decoration: BoxDecoration(
+            color: palette.surface,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: palette.border),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: palette.textSecondary,
             ),
           ),
-          line,
-        ],
+        ),
       ),
     );
   }
 }
 
-/// Red rule marking where unread messages start.
+/// Red rule with a NEW tag, marking where unread messages start.
 class NewMessagesDivider extends StatelessWidget {
   const NewMessagesDivider({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
       child: Row(
         children: [
-          Expanded(child: Divider(thickness: 1, color: context.palette.badge)),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Text(
-              AppConstants.newMessages,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: context.palette.badge,
-              ),
-            ),
-          ),
-          SizedBox(
-            width: 32,
-            child: Divider(thickness: 1, color: context.palette.badge),
+          Expanded(child: Divider(thickness: 1, color: palette.badge)),
+          const SizedBox(width: 8),
+          StatusPill(
+            label: AppConstants.newMessages.toUpperCase(),
+            tone: PillTone.red,
+            solid: true,
           ),
         ],
       ),

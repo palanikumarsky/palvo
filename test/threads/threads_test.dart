@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:palvo/features/profile/data/spaces_repository.dart';
 import 'package:palvo/features/threads/bloc/threads_cubit.dart';
 import 'package:palvo/features/threads/presentation/thread_screen.dart';
@@ -40,8 +39,6 @@ Future<(MockSpacesRepository, ThreadsCubit)> _pump(
 }
 
 void main() {
-  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
-
   testWidgets('the Threads tab lists followed threads with unread replies', (
     tester,
   ) async {
@@ -68,7 +65,7 @@ void main() {
     );
 
     expect(find.textContaining('October shift roster'), findsOneWidget);
-    expect(find.text('3 replies'), findsOneWidget);
+    expect(find.text('3 REPLIES'), findsOneWidget);
     expect(find.text('Following'), findsOneWidget);
     expect(threads.state.unreadThreads, 0);
 
@@ -84,7 +81,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('4 replies'), findsOneWidget);
+    expect(find.text('4 REPLIES'), findsOneWidget);
     final messages = repository.getMessages(
       '7375712d-1ac3-433a-ba4c-03d6e682e782',
       'c3',

@@ -5,7 +5,7 @@ import 'package:palvo/core/theme/app_colors.dart';
 class SegmentedTab {
   final String label;
 
-  /// Shown as an orange count badge after the label when > 0.
+  /// Shown as an amber count badge after the label when > 0.
   final int badgeCount;
 
   /// Plain trailing text, e.g. a total.
@@ -43,7 +43,7 @@ class SegmentedTabs extends StatelessWidget {
                 onTap: () => onChanged(i),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 180),
-                  height: 48,
+                  height: 44,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: i == selectedIndex
@@ -78,42 +78,52 @@ class _TabLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final trailing = tab.trailing;
-    final text = trailing == null ? tab.label : '${tab.label} $trailing';
 
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Flexible(
-          child: Text(
-            text,
+          child: Text.rich(
+            TextSpan(
+              text: tab.label,
+              children: [
+                if (trailing != null)
+                  TextSpan(
+                    text: '  $trailing',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w500,
+                      color: palette.textMuted,
+                    ),
+                  ),
+              ],
+            ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 17,
+              fontSize: 14,
               fontWeight: FontWeight.w700,
-              color: selected
-                  ? context.palette.textPrimary
-                  : context.palette.textMuted,
+              color: selected ? palette.textPrimary : palette.textMuted,
             ),
           ),
         ),
         if (tab.badgeCount > 0) ...[
           const SizedBox(width: 8),
           Container(
-            constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
+            constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
             padding: const EdgeInsets.symmetric(horizontal: 6),
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: context.palette.badge,
+              color: palette.amber,
               borderRadius: BorderRadius.circular(999),
             ),
             child: Text(
               '${tab.badgeCount}',
               style: const TextStyle(
                 color: AppColors.white,
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
               ),
             ),
           ),

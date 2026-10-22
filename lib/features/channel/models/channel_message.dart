@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter/material.dart';
 import 'package:palvo/core/theme/avatar_colors.dart';
+import 'package:palvo/core/utils/time_ago.dart';
 
 /// A message in a channel.
 class ChannelMessage extends Equatable {
@@ -92,6 +93,16 @@ class ChannelMessage extends Equatable {
   String get authorInitial => initialOf(authorName);
 
   Color get authorColor => avatarColorFor(authorId);
+
+  /// Whether this message can sit under [previous]'s name and time: same
+  /// author, same day and same clock minute. A message still sending keeps
+  /// its own header so "Sending…" stays visible.
+  bool continuesFrom(ChannelMessage? previous) =>
+      previous != null &&
+      !pending &&
+      !previous.pending &&
+      previous.authorId == authorId &&
+      isSameMinute(previous.sentAt, sentAt);
 
   @override
   List<Object?> get props => [

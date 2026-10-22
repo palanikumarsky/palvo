@@ -23,6 +23,11 @@ class MessageTile extends StatelessWidget {
   /// unread reply in a thread.
   final bool isNew;
 
+  /// Whether to show the avatar, name and time. Off for a message that
+  /// follows one from the same author in the same minute, so it sits
+  /// under that header, aligned with its text.
+  final bool showHeader;
+
   const MessageTile({
     super.key,
     required this.message,
@@ -30,71 +35,81 @@ class MessageTile extends StatelessWidget {
     this.onLongPress,
     this.showThread = true,
     this.isNew = false,
+    this.showHeader = true,
   });
+
+  static const _avatarRadius = 18.0;
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
     final row = Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: showHeader
+          ? const EdgeInsets.symmetric(horizontal: 12, vertical: 8)
+          : const EdgeInsets.fromLTRB(12, 0, 12, 8),
       child: Opacity(
         opacity: message.pending ? 0.6 : 1,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            CircleAvatar(
-              radius: 18,
-              backgroundColor: message.authorColor,
-              child: Text(
-                message.authorInitial,
-                style: const TextStyle(
-                  color: AppColors.white,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
+            if (showHeader)
+              CircleAvatar(
+                radius: _avatarRadius,
+                backgroundColor: message.authorColor,
+                child: Text(
+                  message.authorInitial,
+                  style: const TextStyle(
+                    color: AppColors.white,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
-              ),
-            ),
+              )
+            else
+              const SizedBox(width: _avatarRadius * 2),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          message.authorName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: palette.textPrimary,
+                  if (showHeader) ...[
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            message.authorName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color: palette.textPrimary,
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        message.pending
-                            ? AppConstants.sending
-                            : clockTime(message.sentAt),
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: palette.textMuted,
-                        ),
-                      ),
-                      if (isNew) ...[
                         const SizedBox(width: 8),
-                        const StatusPill(
-                          label: 'NEW',
-                          tone: PillTone.indigo,
-                          solid: true,
+                        Text(
+                          message.pending
+                              ? AppConstants.sending
+                              : clockTime(message.sentAt),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: palette.textMuted,
+                          ),
                         ),
+                        if (isNew) ...[
+                          const SizedBox(width: 8),
+                          const StatusPill(
+                            label: 'NEW',
+                            tone: PillTone.indigo,
+                            solid: true,
+                          ),
+                        ],
                       ],
-                    ],
-                  ),
-                  const SizedBox(height: 3),
+                    ),
+                    const SizedBox(height: 3),
+                  ],
                   if (message.deleted)
                     DashedBorder(
                       color: palette.border,

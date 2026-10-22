@@ -386,14 +386,18 @@ class _ThreadScreenState extends State<ThreadScreen> {
     for (var i = 0; i < _replies.length; i++) {
       final reply = _replies[i];
       final previous = i == 0 ? parent : _replies[i - 1];
-      if (!isSameDay(previous.sentAt, reply.sentAt)) {
-        rows.add(DayDivider(label: dayLabel(reply.sentAt)));
-      }
+      final newDay = !isSameDay(previous.sentAt, reply.sentAt);
+      if (newDay) rows.add(DayDivider(label: dayLabel(reply.sentAt)));
+      final isNew = reply.id == highlighted;
       rows.add(
         MessageTile(
           key: ValueKey(reply.id),
           message: reply,
-          isNew: reply.id == highlighted,
+          isNew: isNew,
+          // The first reply sits under the replies rule, not the parent, and
+          // the NEW tag lives in the header.
+          showHeader:
+              i == 0 || newDay || isNew || !reply.continuesFrom(previous),
         ),
       );
     }

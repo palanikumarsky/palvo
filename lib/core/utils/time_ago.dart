@@ -64,3 +64,10 @@ bool isSameDay(DateTime a, DateTime b) {
   final x = a.toLocal(), y = b.toLocal();
   return x.year == y.year && x.month == y.month && x.day == y.day;
 }
+
+/// Whether [a] and [b] show the same day and the same clock time, e.g. both
+/// "8:02 AM" on 3 Oct.
+bool isSameMinute(DateTime a, DateTime b) {
+  final x = a.toLocal(), y = b.toLocal();
+  return isSameDay(x, y) && x.hour == y.hour && x.minute == y.minute;
+}

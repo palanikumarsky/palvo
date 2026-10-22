@@ -490,8 +490,11 @@ class _ChatScreenState extends State<ChatScreen> {
     for (var i = 0; i < _messages.length; i++) {
       final message = _messages[i];
       final previous = i == 0 ? null : _messages[i - 1];
+      // A divider above a message always starts a new header group.
+      var divided = false;
       if (previous == null || !isSameDay(previous.sentAt, message.sentAt)) {
         rows.add(DayDivider(label: dayLabel(message.sentAt)));
+        divided = true;
       }
       final lastRead = _lastReadAt;
       // The line goes above the first unread message from someone else.
@@ -503,11 +506,13 @@ class _ChatScreenState extends State<ChatScreen> {
           message.sentAt.isAfter(lastRead)) {
         rows.add(const NewMessagesDivider());
         shownNew = true;
+        divided = true;
       }
       rows.add(
         MessageTile(
           key: ValueKey(message.id),
           message: message,
+          showHeader: divided || !message.continuesFrom(previous),
           onOpenThread: () => _openThread(message),
           onLongPress: message.pending || message.deleted
               ? null

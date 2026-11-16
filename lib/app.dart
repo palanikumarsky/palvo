@@ -1,16 +1,16 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:palvo/core/network/auth_interceptor.dart';
+import 'package:palvo/core/di/app_dependencies.dart';
+import 'package:palvo/core/di/session_scope.dart';
 import 'package:palvo/core/theme/app_theme.dart';
 import 'package:palvo/core/theme/theme_cubit.dart';
 import 'package:palvo/features/auth/bloc/auth_bloc.dart';
 import 'package:palvo/features/auth/data/auth_repository.dart';
+import 'package:palvo/features/auth/models/user.dart';
 import 'package:palvo/features/auth/presentation/signin_screen.dart';
 import 'package:palvo/features/shell/presentation/main_shell.dart';
 import 'package:palvo/features/splash/presentation/splash_screen.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 /// The top-level screen for each auth state.
 enum _Destination { splash, signIn, shell }
@@ -25,26 +25,15 @@ _Destination _destinationFor(AuthState state) => switch (state) {
 };
 
 class PalvoApp extends StatefulWidget {
-  final Dio dio;
-
-  /// The token handling behind [dio], shared with the realtime connection.
-  /// Null when there's no real API (mocks, tests).
-  final AuthInterceptor? auth;
-  final AuthRepository authRepository;
-
-  /// Where app settings like the theme are saved. Null in tests, where they
-  /// aren't kept.
-  final SharedPreferences? prefs;
+  /// The services and repositories, real or mock. See main.dart.
+  final AppDependencies deps;
 
   /// How long the splash animation plays at launch, at least.
   final Duration minSplashDuration;
 
   const PalvoApp({
     super.key,
-    required this.dio,
-    this.auth,
-    required this.authRepository,
-    this.prefs,
+    required this.deps,
     this.minSplashDuration = const Duration(seconds: 3),
   });
 
@@ -80,10 +69,10 @@ class _PalvoAppState extends State<PalvoApp> {
   Widget build(BuildContext context) {
     return MultiRepositoryProvider(
       providers: [
-        RepositoryProvider<Dio>.value(value: widget.dio),
-        if (widget.auth case final auth?)
-          RepositoryProvider<AuthInterceptor>.value(value: auth),
-        RepositoryProvider<AuthRepository>.value(value: widget.authRepository),
+        RepositoryProvider<AppDependencies>.value(value: widget.deps),
+        RepositoryProvider<AuthRepository>.value(
+          value: widget.deps.authRepository,
+        ),
       ],
       child: MultiBlocProvider(
         providers: [
@@ -94,7 +83,7 @@ class _PalvoAppState extends State<PalvoApp> {
             )..add(const AppStarted()),
           ),
           BlocProvider<ThemeCubit>(
-            create: (_) => ThemeCubit(prefs: widget.prefs),
+            create: (_) => ThemeCubit(prefs: widget.deps.prefs),
           ),
         ],
         child: BlocBuilder<ThemeCubit, ThemeMode>(
@@ -120,12 +109,20 @@ class _PalvoAppState extends State<PalvoApp> {
                   listenWhen: (previous, current) =>
                       _destinationFor(previous) != _destinationFor(current),
                   listener: _onDestinationChanged,
-                  // Status bar icons for screens without an AppBar.
-                  child: AnnotatedRegion<SystemUiOverlayStyle>(
-                    value: Theme.of(context).brightness == Brightness.dark
-                        ? SystemUiOverlayStyle.light
-                        : SystemUiOverlayStyle.dark,
-                    child: child!,
+                  // Above the navigator, so every route sees the session.
+                  child: BlocSelector<AuthBloc, AuthState, User?>(
+                    selector: (state) =>
+                        state is Authenticated ? state.user : null,
+                    builder: (context, user) => SessionScope(
+                      user: user,
+                      // Status bar icons for screens without an AppBar.
+                      child: AnnotatedRegion<SystemUiOverlayStyle>(
+                        value: Theme.of(context).brightness == Brightness.dark
+                            ? SystemUiOverlayStyle.light
+                            : SystemUiOverlayStyle.dark,
+                        child: child!,
+                      ),
+                    ),
                   ),
                 ),
               );

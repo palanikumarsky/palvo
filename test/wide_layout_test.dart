@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:palvo/app.dart';
-import 'package:palvo/core/network/dio_client.dart';
 import 'package:palvo/features/channel/presentation/chat_screen.dart';
 import 'package:palvo/features/members/presentation/members_screen.dart';
 import 'package:palvo/features/shell/presentation/wide_shell.dart';
 import 'package:palvo/features/threads/presentation/thread_screen.dart';
+import 'package:palvo/mock/mock_dependencies.dart';
 import 'package:palvo/mock/repositories/mock_auth_repository.dart';
 
 /// Lets the mock repositories' simulated latency pass.
@@ -23,8 +23,9 @@ void main() {
 
     await tester.pumpWidget(
       PalvoApp(
-        dio: DioClient.create(),
-        authRepository: MockAuthRepository(delay: Duration.zero),
+        deps: MockDependencies(
+          authRepository: MockAuthRepository(delay: Duration.zero),
+        ),
         minSplashDuration: const Duration(milliseconds: 100),
       ),
     );

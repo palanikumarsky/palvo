@@ -257,4 +257,14 @@ class AppConstants {
   static const String passwordsDoNotMatch = "Passwords do not match";
   static const String pleaseEnterSetupCode = "Please enter your setup code";
   static const String invalidSetupCode = "Setup code must be 12 characters";
+
+  // Wide (web/desktop) layout sidebar.
+  static const String accountMenuFor = "Account menu for";
+  static const String manage = "Manage";
+  static const String invitePeople = "Invite people";
+  static const String showAll = "Show all";
+  static const String noChannelsYet = "No channels yet";
+  static const String noChannelsYetBody =
+      "Create a channel from the sidebar to start talking.";
+  static const String tryAgain = "Try again";
 }

@@ -36,6 +36,10 @@ class ThreadScreen extends StatefulWidget {
   final bool canPost;
   final String? readOnlyNote;
 
+  /// Set when docked beside the chat: the header shows a cross that calls
+  /// this instead of going back.
+  final VoidCallback? onClose;
+
   const ThreadScreen({
     super.key,
     required this.spaceId,
@@ -45,6 +49,7 @@ class ThreadScreen extends StatefulWidget {
     this.parent,
     this.canPost = true,
     this.readOnlyNote,
+    this.onClose,
   });
 
   @override
@@ -448,6 +453,8 @@ class _ThreadScreenState extends State<ThreadScreen> {
       appBar: ChatAppBar(
         title: AppConstants.thread,
         subtitle: widget.conversationLabel,
+        onBack: widget.onClose,
+        close: widget.onClose != null,
         trailing: following == null
             ? null
             : _FollowPill(following: following, onTap: _toggleFollow),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:palvo/core/constants/app_constants.dart';
 import 'package:palvo/core/constants/asset_paths.dart';
+import 'package:palvo/core/layout/breakpoints.dart';
 import 'package:palvo/core/theme/app_palette.dart';
 
 /// Large tinted circle in the top-right corner behind onboarding screens.
@@ -20,6 +21,8 @@ class AuthBackdrop extends StatelessWidget {
     final tint = (color ?? palette.primary).withValues(
       alpha: dark ? 0.14 : 0.12,
     );
+    // The wide layout's brand panel takes its place.
+    if (context.isWideLayout) return const SizedBox.shrink();
     return Positioned.fill(
       child: IgnorePointer(
         child: Stack(

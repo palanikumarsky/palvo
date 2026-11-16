@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:palvo/core/config/api_config.dart';
 import 'package:palvo/core/constants/app_constants.dart';
+import 'package:palvo/core/layout/breakpoints.dart';
 import 'package:palvo/core/network/auth_interceptor.dart';
 import 'package:palvo/core/realtime/realtime_connection.dart';
 import 'package:palvo/core/widgets/custom_bottom_nav_bar.dart';
@@ -14,12 +15,14 @@ import 'package:palvo/features/home/presentation/home_screen.dart';
 import 'package:palvo/features/profile/data/dio_spaces_repository.dart';
 import 'package:palvo/features/profile/data/spaces_repository.dart';
 import 'package:palvo/features/profile/presentation/profile_screen.dart';
+import 'package:palvo/features/shell/presentation/wide_shell.dart';
 import 'package:palvo/features/threads/bloc/threads_cubit.dart';
 import 'package:palvo/features/threads/presentation/threads_screen.dart';
 import 'package:palvo/mock/mock_config.dart';
 import 'package:palvo/mock/repositories/mock_spaces_repository.dart';
 
-/// Root screen after sign-in: hosts the tabs behind the bottom navigation bar.
+/// Root screen after sign-in: the tabs behind the bottom navigation bar, or
+/// on wide screens (web, desktop) the sidebar layout of [WideShell].
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
 
@@ -100,20 +103,31 @@ class _MainShellState extends State<MainShell> {
           BlocProvider<DirectMessagesCubit>.value(value: _directMessages),
           BlocProvider<ThreadsCubit>.value(value: _threads),
         ],
-        child: BlocBuilder<DirectMessagesCubit, DirectMessagesState>(
-          buildWhen: (a, b) => a.unreadConversations != b.unreadConversations,
-          builder: (context, dms) => BlocBuilder<ThreadsCubit, ThreadsState>(
-            buildWhen: (a, b) => a.unreadThreads != b.unreadThreads,
-            builder: (context, threads) => Scaffold(
-              body: IndexedStack(index: _currentIndex, children: _pages),
-              bottomNavigationBar: CustomBottomNavBar(
-                items: _items(dms.unreadConversations, threads.unreadThreads),
-                currentIndex: _currentIndex,
-                onTap: (index) => setState(() => _currentIndex = index),
+        child: context.isWideLayout
+            ? const WideShell()
+            : BlocBuilder<DirectMessagesCubit, DirectMessagesState>(
+                buildWhen: (a, b) =>
+                    a.unreadConversations != b.unreadConversations,
+                builder: (context, dms) =>
+                    BlocBuilder<ThreadsCubit, ThreadsState>(
+                      buildWhen: (a, b) => a.unreadThreads != b.unreadThreads,
+                      builder: (context, threads) => Scaffold(
+                        body: IndexedStack(
+                          index: _currentIndex,
+                          children: _pages,
+                        ),
+                        bottomNavigationBar: CustomBottomNavBar(
+                          items: _items(
+                            dms.unreadConversations,
+                            threads.unreadThreads,
+                          ),
+                          currentIndex: _currentIndex,
+                          onTap: (index) =>
+                              setState(() => _currentIndex = index),
+                        ),
+                      ),
+                    ),
               ),
-            ),
-          ),
-        ),
       ),
     );
   }

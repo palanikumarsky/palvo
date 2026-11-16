@@ -4,7 +4,7 @@ A Flutter client for Palvo, a team chat app where people join spaces and talk in
 
 [![Flutter](https://img.shields.io/badge/Flutter-3.32%2B-02569B?logo=flutter)](https://flutter.dev)
 [![Dart](https://img.shields.io/badge/Dart-%5E3.8.1-0175C2?logo=dart)](https://dart.dev)
-![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20iOS-lightgrey)
+![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20iOS%20%7C%20Web-lightgrey)
 [![Build APK](https://github.com/palanikumarsky/palvo/actions/workflows/build-apk.yml/badge.svg)](https://github.com/palanikumarsky/palvo/actions/workflows/build-apk.yml)
 
 <!-- TODO: add a license badge once a LICENSE file exists. -->
@@ -63,6 +63,7 @@ A Flutter client for Palvo, a team chat app where people join spaces and talk in
 - Flutter SDK 3.32 or later on the stable channel (Dart 3.8.1 or later)
 - For Android: Android Studio with an Android SDK and JDK 17. The minimum supported Android version is API 23.
 - For iOS: macOS with Xcode and CocoaPods. The deployment target is iOS 12.0.
+- For web: Chrome, for `flutter run -d chrome`.
 
 Check your setup:
 
@@ -190,13 +191,25 @@ flutter build ipa --release --dart-define-from-file=.env
 
 <!-- TODO: document iOS signing, the team ID and the distribution process. -->
 
+### Web
+
+```sh
+flutter run -d chrome --dart-define-from-file=.env
+flutter build web --release --dart-define-from-file=.env
+```
+
+The output in `build/web` is a static site. Pass `--base-href /<path>/` if it is not served from the domain root.
+
+- Serve it over HTTPS (or `localhost`). Sign-in tokens are encrypted with the browser's Web Crypto API, which only works in a secure context.
+- The API must allow the site's origin in its CORS settings, for both the REST API and the `/ws` socket, or every request will fail in the browser.
+
 ### CI
 
 [`.github/workflows/build-apk.yml`](.github/workflows/build-apk.yml) runs only when triggered manually from the Actions tab. It always builds `main`, runs `flutter analyze` and `flutter test`, builds a release APK against the API set in the `API_BASE_URL` repository variable, and publishes it as a GitHub Release tagged `build-<run number>`.
 
 ### Other platforms
 
-The project also contains `web/`, `macos/`, `windows/` and `linux/` folders, but they are not tested or built in CI. <!-- TODO: confirm whether web and desktop are supported, and add their build commands if so. -->
+Web is not built in CI. The project also contains `macos/`, `windows/` and `linux/` folders, but they are not tested or built in CI. <!-- TODO: confirm whether desktop is supported, and add its build commands if so. -->
 
 ## Contributing
 

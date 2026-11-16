@@ -73,6 +73,7 @@ class _DmsScreenState extends State<DmsScreen> {
       spacesRoute<void>(
         context,
         ChatScreen.directMessage(space: space, conversation: conversation),
+        fullWidth: true,
       ),
     );
   }

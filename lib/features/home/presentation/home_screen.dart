@@ -5,10 +5,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:palvo/core/theme/app_palette.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:palvo/core/constants/app_constants.dart';
-import 'package:palvo/core/widgets/app_card.dart';
-import 'package:palvo/core/widgets/custom_button.dart';
-import 'package:palvo/core/widgets/icon_tile.dart';
-import 'package:palvo/core/widgets/page_header.dart';
 import 'package:palvo/features/auth/bloc/current_user.dart';
 import 'package:palvo/features/channel/presentation/chat_screen.dart';
 import 'package:palvo/features/dms/bloc/direct_messages_cubit.dart';
@@ -25,6 +21,7 @@ import 'package:palvo/features/members/models/join_request.dart';
 import 'package:palvo/features/members/presentation/members_screen.dart';
 import 'package:palvo/features/home/widgets/direct_message_tile.dart';
 import 'package:palvo/features/home/widgets/empty_conversations.dart';
+import 'package:palvo/features/home/widgets/no_space_view.dart';
 import 'package:palvo/features/home/widgets/space_header.dart';
 import 'package:palvo/features/home/widgets/space_switcher_sheet.dart';
 import 'package:palvo/features/profile/data/spaces_repository.dart';
@@ -32,7 +29,6 @@ import 'package:palvo/features/profile/data/spaces_route.dart';
 import 'package:palvo/features/profile/models/member_verified.dart';
 import 'package:palvo/features/profile/models/space.dart';
 import 'package:palvo/features/profile/widgets/profile_section.dart';
-import 'package:palvo/features/profile/widgets/space_tile.dart';
 import 'package:palvo/mock/fixtures/home.dart';
 import 'package:palvo/mock/mock_config.dart';
 
@@ -145,8 +141,16 @@ class _HomeScreenState extends State<HomeScreen> {
     if (picked != null) setState(() => _selected = picked);
   }
 
-  MaterialPageRoute<T> _route<T>(Widget screen, {bool dialog = false}) =>
-      spacesRoute<T>(context, screen, fullscreenDialog: dialog);
+  MaterialPageRoute<T> _route<T>(
+    Widget screen, {
+    bool dialog = false,
+    bool fullWidth = false,
+  }) => spacesRoute<T>(
+    context,
+    screen,
+    fullscreenDialog: dialog,
+    fullWidth: fullWidth,
+  );
 
   void _addSpace(Space space) {
     _spaces = _spaces.then((spaces) => [...spaces, space]);
@@ -220,9 +224,12 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _openChannel(Space space, Channel channel) async {
-    await Navigator.of(
-      context,
-    ).push(_route<void>(ChatScreen.channel(space: space, channel: channel)));
+    await Navigator.of(context).push(
+      _route<void>(
+        ChatScreen.channel(space: space, channel: channel),
+        fullWidth: true,
+      ),
+    );
     if (!mounted) return;
     // Opening it marked it read; reload so the unread badge clears.
     setState(() {
@@ -235,6 +242,7 @@ class _HomeScreenState extends State<HomeScreen> {
     Navigator.of(context).push(
       _route<void>(
         ChatScreen.directMessage(space: space, conversation: conversation),
+        fullWidth: true,
       ),
     );
   }
@@ -285,123 +293,6 @@ class _HomeScreenState extends State<HomeScreen> {
           style: TextStyle(color: context.palette.textMuted),
         ),
       ),
-    );
-  }
-
-  /// Shown when there's no verified space to open: a new user, or one
-  /// whose requests are all still pending.
-  Widget _buildFallback(List<Space> allSpaces) {
-    final palette = context.palette;
-    final pending = allSpaces
-        .where((s) => s.status == SpaceStatus.pending)
-        .toList();
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 28, 16, 24),
-      children: [
-        const Padding(
-          padding: EdgeInsets.only(left: 4, bottom: 20),
-          child: Headline(AppConstants.spaces, size: 32),
-        ),
-        AppCard(
-          padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
-          child: Column(
-            children: [
-              IconTile(
-                icon: LucideIcons.house,
-                size: 52,
-                background: palette.primarySoft,
-                foreground: palette.accent,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                AppConstants.noSpaceYet,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.3,
-                  color: palette.textPrimary,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                AppConstants.noSpaceYetBody,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 13.5,
-                  height: 1.45,
-                  color: palette.textMuted,
-                ),
-              ),
-              const SizedBox(height: 20),
-              Row(
-                children: [
-                  Expanded(
-                    child: CustomButton.primary(
-                      icon: LucideIcons.link,
-                      label: AppConstants.joinWithCode,
-                      height: 48,
-                      onPressed: _joinSpace,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: CustomButton(
-                      icon: LucideIcons.plus,
-                      label: AppConstants.newSpace,
-                      height: 48,
-                      onPressed: _createSpace,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        if (pending.isNotEmpty) ...[
-          const SizedBox(height: 28),
-          const SectionLabel(AppConstants.waitingForApproval),
-          for (final space in pending) ...[
-            AppCard(
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Row(
-                  children: [
-                    SpaceAvatar(space: space, size: 44),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            space.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                              color: palette.textPrimary,
-                            ),
-                          ),
-                          Text(
-                            AppConstants.waitingForAdmin,
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              color: palette.textMuted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    RoleChip(role: space.role, status: space.status),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-          ],
-        ],
-      ],
     );
   }
 
@@ -502,7 +393,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
             final allSpaces = snapshot.data ?? <Space>[];
             final openable = _openable(allSpaces);
-            if (openable.isEmpty) return _buildFallback(allSpaces);
+            if (openable.isEmpty) {
+              return NoSpaceView(
+                spaces: allSpaces,
+                onJoin: _joinSpace,
+                onCreate: _createSpace,
+              );
+            }
 
             final space = _selected ?? openable.first;
             return _buildBody(space, allSpaces);

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:palvo/features/auth/widgets/auth_layout.dart';
 import 'package:palvo/core/theme/app_palette.dart';
 import 'package:palvo/core/constants/app_constants.dart';
 import 'package:palvo/core/utils/setup_code_formatter.dart';
@@ -77,110 +78,112 @@ class _SignupScreenState extends State<SignupScreen> {
   Widget build(BuildContext context) {
     final palette = context.palette;
     final passwordMet = passwordController.text.length >= 8;
-    return Scaffold(
-      backgroundColor: palette.authBackground,
-      body: SafeArea(
-        child: Form(
-          key: _formKey,
-          child: Column(
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const AppBackButton(),
-                      const SizedBox(height: 24),
-                      const Headline(AppConstants.createYourAccount),
-                      const SizedBox(height: 16),
-                      const CustomBanner(
-                        message: AppConstants.inviteOnlyNotice,
-                      ),
-                      const SizedBox(height: 24),
-                      CustomTextFormField(
-                        controller: nameController,
-                        label: AppConstants.name,
-                        hintText: AppConstants.enterName,
-                        textCapitalization: TextCapitalization.words,
-                        textInputAction: TextInputAction.next,
-                        autofillHints: const [AutofillHints.name],
-                        validator: Validators.name,
-                      ),
-                      const SizedBox(height: 18),
-                      CustomTextFormField(
-                        controller: emailController,
-                        label: AppConstants.email,
-                        hintText: AppConstants.enterEmail,
-                        keyboardType: TextInputType.emailAddress,
-                        autocorrect: false,
-                        textInputAction: TextInputAction.next,
-                        autofillHints: const [AutofillHints.email],
-                        validator: Validators.email,
-                      ),
-                      const SizedBox(height: 18),
-                      CustomTextFormField(
-                        controller: setupCodeController,
-                        label: AppConstants.setupCode,
-                        hintText: 'XXXX-XXXX-XXXX',
-                        // Letters and numbers, no emoji or suggestions bar.
-                        keyboardType: TextInputType.visiblePassword,
-                        autocorrect: false,
-                        textInputAction: TextInputAction.next,
-                        inputFormatters: [SetupCodeFormatter()],
-                        validator: Validators.setupCode,
-                        style: inviteCodeTextStyle,
-                        helperText: AppConstants.setupCodeHelp,
-                      ),
-                      const SizedBox(height: 18),
-                      CustomTextFormField(
-                        controller: passwordController,
-                        label: AppConstants.password,
-                        hintText: AppConstants.enterPassword,
-                        isPassword: true,
-                        textInputAction: TextInputAction.done,
-                        autofillHints: const [AutofillHints.newPassword],
-                        validator: Validators.password,
-                        onFieldSubmitted: (_) => _onCreateAccount(),
-                        helper: passwordMet
-                            ? const FieldMessage.success(
-                                AppConstants.passwordRule,
-                              )
-                            : const FieldMessage(AppConstants.passwordRule),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              // Fixed bottom button
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
-                child: BlocConsumer<AuthBloc, AuthState>(
-                  listener: _onAuthStateChanged,
-                  builder: (context, state) => Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (_error != null) ...[
-                        CustomBanner.error(message: _error!),
-                        const SizedBox(height: 12),
+    return AuthLayout(
+      child: Scaffold(
+        backgroundColor: palette.authBackground,
+        body: SafeArea(
+          child: Form(
+            key: _formKey,
+            child: Column(
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const AppBackButton(),
+                        const SizedBox(height: 24),
+                        const Headline(AppConstants.createYourAccount),
+                        const SizedBox(height: 16),
+                        const CustomBanner(
+                          message: AppConstants.inviteOnlyNotice,
+                        ),
+                        const SizedBox(height: 24),
+                        CustomTextFormField(
+                          controller: nameController,
+                          label: AppConstants.name,
+                          hintText: AppConstants.enterName,
+                          textCapitalization: TextCapitalization.words,
+                          textInputAction: TextInputAction.next,
+                          autofillHints: const [AutofillHints.name],
+                          validator: Validators.name,
+                        ),
+                        const SizedBox(height: 18),
+                        CustomTextFormField(
+                          controller: emailController,
+                          label: AppConstants.email,
+                          hintText: AppConstants.enterEmail,
+                          keyboardType: TextInputType.emailAddress,
+                          autocorrect: false,
+                          textInputAction: TextInputAction.next,
+                          autofillHints: const [AutofillHints.email],
+                          validator: Validators.email,
+                        ),
+                        const SizedBox(height: 18),
+                        CustomTextFormField(
+                          controller: setupCodeController,
+                          label: AppConstants.setupCode,
+                          hintText: 'XXXX-XXXX-XXXX',
+                          // Letters and numbers, no emoji or suggestions bar.
+                          keyboardType: TextInputType.visiblePassword,
+                          autocorrect: false,
+                          textInputAction: TextInputAction.next,
+                          inputFormatters: [SetupCodeFormatter()],
+                          validator: Validators.setupCode,
+                          style: inviteCodeTextStyle,
+                          helperText: AppConstants.setupCodeHelp,
+                        ),
+                        const SizedBox(height: 18),
+                        CustomTextFormField(
+                          controller: passwordController,
+                          label: AppConstants.password,
+                          hintText: AppConstants.enterPassword,
+                          isPassword: true,
+                          textInputAction: TextInputAction.done,
+                          autofillHints: const [AutofillHints.newPassword],
+                          validator: Validators.password,
+                          onFieldSubmitted: (_) => _onCreateAccount(),
+                          helper: passwordMet
+                              ? const FieldMessage.success(
+                                  AppConstants.passwordRule,
+                                )
+                              : const FieldMessage(AppConstants.passwordRule),
+                        ),
                       ],
-                      CustomButton.primary(
-                        label: AppConstants.createAccountButton,
-                        isLoading: state is SignInInProgress,
-                        onPressed: _onCreateAccount,
-                      ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
-              AuthFooterLink(
-                prompt: AppConstants.alreadyHaveAccount,
-                action: AppConstants.signIn,
-                onTap: () => Navigator.of(context).maybePop(),
-              ),
-              const SizedBox(height: 8),
-            ],
+
+                // Fixed bottom button
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
+                  child: BlocConsumer<AuthBloc, AuthState>(
+                    listener: _onAuthStateChanged,
+                    builder: (context, state) => Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (_error != null) ...[
+                          CustomBanner.error(message: _error!),
+                          const SizedBox(height: 12),
+                        ],
+                        CustomButton.primary(
+                          label: AppConstants.createAccountButton,
+                          isLoading: state is SignInInProgress,
+                          onPressed: _onCreateAccount,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                AuthFooterLink(
+                  prompt: AppConstants.alreadyHaveAccount,
+                  action: AppConstants.signIn,
+                  onTap: () => Navigator.of(context).maybePop(),
+                ),
+                const SizedBox(height: 8),
+              ],
+            ),
           ),
         ),
       ),

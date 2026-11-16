@@ -63,6 +63,7 @@ class _ThreadsScreenState extends State<ThreadsScreen> {
           conversationLabel: _conversationLabel(thread),
           parent: thread.parent,
         ),
+        fullWidth: true,
       ),
     );
   }

@@ -46,6 +46,12 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color dangerTile; // background of destructive icon tiles, e.g. sign out
   final Color accent; // selected tab labels and indicators on a surface
 
+  // The dark navigation sidebar of the wide (web/desktop) layout.
+  final Color sidebar;
+  final Color sidebarHover; // hovered and selected rows
+  final Color sidebarText;
+  final Color sidebarMuted; // section headings, icons, secondary lines
+
   const AppPalette({
     required this.primary,
     required this.onPrimary,
@@ -79,6 +85,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.iconOnPrimarySoft,
     required this.dangerTile,
     required this.accent,
+    required this.sidebar,
+    required this.sidebarHover,
+    required this.sidebarText,
+    required this.sidebarMuted,
   });
 
   // Values from the October 2026 redesign spec ("Colour, shape and spacing").
@@ -115,6 +125,11 @@ class AppPalette extends ThemeExtension<AppPalette> {
     iconOnPrimarySoft: Color(0xFF4338CA),
     dangerTile: Color(0xFFFEE2E2),
     accent: AppColors.primary,
+    // Same in both modes as palvo-web, apart from the darker dark sidebar.
+    sidebar: Color(0xFF1E293B),
+    sidebarHover: Color(0xFF334155),
+    sidebarText: Color(0xFFE2E8F0),
+    sidebarMuted: Color(0xFF94A3B8),
   );
 
   static const dark = AppPalette(
@@ -151,6 +166,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
     iconOnPrimarySoft: Color(0xFFA5B4FC),
     dangerTile: Color(0xFF3A1518),
     accent: Color(0xFF818CF8),
+    sidebar: Color(0xFF0B1220),
+    sidebarHover: Color(0xFF1E293B),
+    sidebarText: Color(0xFFE2E8F0),
+    sidebarMuted: Color(0xFF94A3B8),
   );
 
   @override
@@ -193,6 +212,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
       iconOnPrimarySoft: l(iconOnPrimarySoft, other.iconOnPrimarySoft),
       dangerTile: l(dangerTile, other.dangerTile),
       accent: l(accent, other.accent),
+      sidebar: l(sidebar, other.sidebar),
+      sidebarHover: l(sidebarHover, other.sidebarHover),
+      sidebarText: l(sidebarText, other.sidebarText),
+      sidebarMuted: l(sidebarMuted, other.sidebarMuted),
     );
   }
 }

@@ -100,6 +100,7 @@ class _NewMessageScreenState extends State<NewMessageScreen> {
         spacesRoute<void>(
           context,
           ChatScreen.directMessage(space: space, conversation: conversation),
+          fullWidth: true,
         ),
       );
     } catch (e) {

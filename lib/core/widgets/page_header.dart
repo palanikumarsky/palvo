@@ -65,8 +65,12 @@ class PageHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       child: Row(
         children: [
-          AppBackButton(close: close, onPressed: onBack),
-          const SizedBox(width: 12),
+          // Hidden at the root of the wide layout's content pane.
+          if (onBack != null || Navigator.of(context).canPop()) ...[
+            AppBackButton(close: close, onPressed: onBack),
+            const SizedBox(width: 12),
+          ] else
+            const SizedBox(width: 4),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -149,12 +153,20 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
   final Widget? titleLeading;
   final Widget? trailing;
 
+  /// Replaces popping the route, e.g. closing a docked thread panel.
+  final VoidCallback? onBack;
+
+  /// A cross instead of the back chevron.
+  final bool close;
+
   const ChatAppBar({
     super.key,
     required this.title,
     required this.subtitle,
     this.titleLeading,
     this.trailing,
+    this.onBack,
+    this.close = false,
   });
 
   @override
@@ -175,16 +187,22 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
           ),
           child: Row(
             children: [
-              IconButton(
-                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                onPressed: () => Navigator.of(context).maybePop(),
-                icon: Icon(
-                  LucideIcons.chevronLeft,
-                  size: 22,
-                  color: palette.textPrimary,
+              // Hidden at the root of the wide layout's content pane.
+              if (onBack != null || Navigator.of(context).canPop()) ...[
+                IconButton(
+                  tooltip: close
+                      ? MaterialLocalizations.of(context).closeButtonTooltip
+                      : MaterialLocalizations.of(context).backButtonTooltip,
+                  onPressed: onBack ?? () => Navigator.of(context).maybePop(),
+                  icon: Icon(
+                    close ? LucideIcons.x : LucideIcons.chevronLeft,
+                    size: 22,
+                    color: palette.textPrimary,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 2),
+                const SizedBox(width: 2),
+              ] else
+                const SizedBox(width: 16),
               Expanded(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,

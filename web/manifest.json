@@ -1,12 +1,12 @@
 {
-    "name": "palvo",
-    "short_name": "palvo",
+    "name": "Palvo",
+    "short_name": "Palvo",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "background_color": "#4E46DD",
+    "theme_color": "#4E46DD",
+    "description": "Team chat: join spaces and talk in channels, direct messages and threads.",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {

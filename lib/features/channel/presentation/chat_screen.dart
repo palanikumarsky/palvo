@@ -6,6 +6,7 @@ import 'package:palvo/core/widgets/page_header.dart';
 import 'package:palvo/core/theme/app_palette.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:palvo/core/constants/app_constants.dart';
+import 'package:palvo/core/layout/breakpoints.dart';
 import 'package:palvo/core/theme/app_colors.dart';
 import 'package:palvo/core/utils/time_ago.dart';
 import 'package:palvo/features/auth/bloc/current_user.dart';
@@ -443,21 +444,37 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+  /// The thread docked beside the chat in the wide layout.
+  ChannelMessage? _dockedThread;
+
+  ThreadScreen _threadScreen(ChannelMessage message, {VoidCallback? onClose}) =>
+      ThreadScreen(
+        key: onClose == null ? null : ValueKey(message.id),
+        spaceId: widget.space.id,
+        conversationId: _id,
+        parentId: message.id,
+        conversationLabel: widget.title,
+        parent: message,
+        canPost: widget.canPost,
+        readOnlyNote: widget.readOnlyNote,
+        onClose: onClose,
+      );
+
+  void _closeDockedThread() {
+    setState(() => _dockedThread = null);
+    // Reply counts may have changed while it was open.
+    unawaited(_catchUp());
+  }
+
   Future<void> _openThread(ChannelMessage message) async {
-    await Navigator.of(context).push(
-      spacesRoute<void>(
-        context,
-        ThreadScreen(
-          spaceId: widget.space.id,
-          conversationId: _id,
-          parentId: message.id,
-          conversationLabel: widget.title,
-          parent: message,
-          canPost: widget.canPost,
-          readOnlyNote: widget.readOnlyNote,
-        ),
-      ),
-    );
+    // Wide screens dock the thread beside the chat, like palvo-web.
+    if (context.isWideLayout) {
+      setState(() => _dockedThread = message);
+      return;
+    }
+    await Navigator.of(
+      context,
+    ).push(spacesRoute<void>(context, _threadScreen(message), fullWidth: true));
     // Reply counts may have changed while the thread covered this screen.
     if (mounted) unawaited(_catchUp());
   }
@@ -603,6 +620,36 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final thread = _dockedThread;
+    final chat = _buildChat();
+    if (!context.isWideLayout) return chat;
+    // Always the same Row, so opening a thread keeps the chat's scroll.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = (constraints.maxWidth * Breakpoints.threadRatio).clamp(
+          Breakpoints.threadMinWidth,
+          Breakpoints.threadMaxWidth,
+        );
+        return Row(
+          children: [
+            Expanded(child: chat),
+            if (thread != null)
+              Container(
+                width: width,
+                decoration: BoxDecoration(
+                  border: Border(
+                    left: BorderSide(color: context.palette.border),
+                  ),
+                ),
+                child: _threadScreen(thread, onClose: _closeDockedThread),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildChat() {
     return Scaffold(
       backgroundColor: context.palette.background,
       appBar: ChatAppBar(

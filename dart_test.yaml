@@ -1,0 +1,11 @@
+# Test types, used by the scripts in scripts/ (flutter test --tags <name>).
+# Every file in test/ starts with one of these, e.g.:
+#   @Tags(['unit'])
+#   library;
+tags:
+  unit:
+    description: Plain Dart logic (models, repositories, error mapping).
+  bloc:
+    description: Blocs and cubits.
+  widget:
+    description: Widgets and screens, run with testWidgets.

@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:palvo/core/constants/app_constants.dart';
 import 'package:palvo/core/theme/theme_cubit.dart';
 import 'package:palvo/features/auth/bloc/auth_bloc.dart';
+import 'package:palvo/features/auth/models/user.dart';
 import 'package:palvo/features/profile/widgets/profile_header.dart';
 import 'package:palvo/features/profile/widgets/profile_section.dart';
 import 'package:palvo/features/profile/widgets/theme_selector.dart';
@@ -15,8 +16,11 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final authState = context.watch<AuthBloc>().state;
-    final user = authState is Authenticated ? authState.user : null;
+    // Only the user matters here, so other auth state changes don't rebuild.
+    final user = context.select<AuthBloc, User?>((bloc) {
+      final state = bloc.state;
+      return state is Authenticated ? state.user : null;
+    });
 
     // Signing out goes back to sign-in via the app root's AuthBloc listener.
     return Scaffold(

@@ -260,8 +260,11 @@ class _WideShellState extends State<WideShell> {
 
   User? _user() {
     try {
-      final state = context.watch<AuthBloc>().state;
-      return state is Authenticated ? state.user : null;
+      // Only the user matters here, so other auth state changes don't rebuild.
+      return context.select<AuthBloc, User?>((bloc) {
+        final state = bloc.state;
+        return state is Authenticated ? state.user : null;
+      });
     } on ProviderNotFoundException {
       return null;
     }
@@ -444,14 +447,14 @@ class _WideShellState extends State<WideShell> {
                   actionTooltip: AppConstants.newChannel,
                   onAction: () => _createChannel(space),
                   children: [
-                    BlocBuilder<ThreadsCubit, ThreadsState>(
-                      buildWhen: (a, b) => a.unreadThreads != b.unreadThreads,
-                      builder: (context, threads) => SidebarItem(
+                    BlocSelector<ThreadsCubit, ThreadsState, int>(
+                      selector: (state) => state.unreadThreads,
+                      builder: (context, unreadThreads) => SidebarItem(
                         leading: const Icon(LucideIcons.messageSquareText),
                         label: AppConstants.threads,
                         selected: view?.kind == _ViewKind.threads,
-                        emphasized: threads.unreadThreads > 0,
-                        trailing: SidebarBadge(count: threads.unreadThreads),
+                        emphasized: unreadThreads > 0,
+                        trailing: SidebarBadge(count: unreadThreads),
                         onTap: () => _show((kind: _ViewKind.threads, id: null)),
                       ),
                     ),

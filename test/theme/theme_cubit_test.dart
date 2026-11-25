@@ -1,3 +1,6 @@
+@Tags(['bloc'])
+library;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:palvo/core/theme/theme_cubit.dart';

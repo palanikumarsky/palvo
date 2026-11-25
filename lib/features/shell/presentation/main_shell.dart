@@ -37,19 +37,20 @@ class _MainShellState extends State<MainShell> {
   @override
   Widget build(BuildContext context) {
     if (context.isWideLayout) return const WideShell();
-    return BlocBuilder<DirectMessagesCubit, DirectMessagesState>(
-      buildWhen: (a, b) => a.unreadConversations != b.unreadConversations,
-      builder: (context, dms) => BlocBuilder<ThreadsCubit, ThreadsState>(
-        buildWhen: (a, b) => a.unreadThreads != b.unreadThreads,
-        builder: (context, threads) => Scaffold(
-          body: IndexedStack(index: _currentIndex, children: _pages),
-          bottomNavigationBar: CustomBottomNavBar(
-            items: _items(dms.unreadConversations, threads.unreadThreads),
-            currentIndex: _currentIndex,
-            onTap: (index) => setState(() => _currentIndex = index),
+    return BlocSelector<DirectMessagesCubit, DirectMessagesState, int>(
+      selector: (state) => state.unreadConversations,
+      builder: (context, unreadDms) =>
+          BlocSelector<ThreadsCubit, ThreadsState, int>(
+            selector: (state) => state.unreadThreads,
+            builder: (context, unreadThreads) => Scaffold(
+              body: IndexedStack(index: _currentIndex, children: _pages),
+              bottomNavigationBar: CustomBottomNavBar(
+                items: _items(unreadDms, unreadThreads),
+                currentIndex: _currentIndex,
+                onTap: (index) => setState(() => _currentIndex = index),
+              ),
+            ),
           ),
-        ),
-      ),
     );
   }
 

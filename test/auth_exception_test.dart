@@ -1,3 +1,6 @@
+@Tags(['unit'])
+library;
+
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:palvo/core/errors/auth_exception.dart';

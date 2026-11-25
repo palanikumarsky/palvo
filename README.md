@@ -153,9 +153,29 @@ lib/
 
 ## Testing
 
-Tests live in [`test/`](test/) and are grouped by feature (`auth/`, `channel/`, `spaces/`, `threads/`, `theme/`). They cover blocs and cubits, the Dio repositories, realtime updates, and widgets. The project has no integration tests yet.
+Tests live in [`test/`](test/) and are grouped by feature (`auth/`, `channel/`, `spaces/`, `threads/`, `theme/`). They cover blocs and cubits, the Dio repositories, realtime updates, and widgets. Each file is tagged with its type (`unit`, `bloc` or `widget`, declared in [`dart_test.yaml`](dart_test.yaml)), so a new test file needs a tag too:
 
-Run all tests:
+```dart
+@Tags(['unit'])
+library;
+```
+
+Integration tests live in [`integration_test/`](integration_test/) and run the whole app, on mock data, on a device or emulator.
+
+[`scripts/`](scripts/) runs each type on its own, or all of them in order:
+
+| Script | Runs | Needs a device |
+| --- | --- | --- |
+| `scripts/test_unit.sh` | Unit tests | No |
+| `scripts/test_bloc.sh` | Bloc and cubit tests | No |
+| `scripts/test_widget.sh` | Widget tests | No |
+| `scripts/test_integration.sh [-d DEVICE_ID]` | Integration tests | Yes |
+| `scripts/test_automation.sh [--build] [FLOW.json ...]` | Automation framework flows from `qa_automation/flows/` | Android emulator |
+| `scripts/test_all.sh [--no-device] [-d DEVICE_ID]` | All of the above in order, stopping at the first failure. Automation is skipped while `qa_automation/flows/` has no flows | Unless `--no-device` |
+
+The automation script expects an `android-automation-framework` checkout two folders up (`../../android-automation-framework`) (or set `FRAMEWORK_DIR`). Run any script with `--help` for its options.
+
+Run all tests in `test/` directly:
 
 ```sh
 flutter test

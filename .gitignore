@@ -53,6 +53,9 @@ app.*.map.json
 .env.*
 !.env.example
 
+# QA automation flow secrets (--flow-secrets)
+qa_automation/flow_secrets.env
+
 # Android signing
 *.jks
 *.keystore

@@ -1,0 +1,264 @@
+name: QA Automation
+
+# Runs the JSON flows in qa_automation/flows/ against a release APK on an
+# Android emulator, using the android-automation-framework (Appium +
+# UiAutomator2). Everything runs on GitHub-hosted Ubuntu runners.
+on:
+  workflow_dispatch:
+    inputs:
+      flows:
+        description: Flow files to run, space-separated (blank = every qa_automation/flows/*.json)
+        required: false
+        type: string
+      use_mocks:
+        description: Build the APK on mock data instead of the real API
+        required: false
+        type: boolean
+        default: false
+      api_level:
+        description: Android API level for the emulator
+        required: false
+        type: choice
+        default: '34'
+        options: ['30', '33', '34']
+      framework_ref:
+        description: android-automation-framework branch, tag or SHA
+        required: false
+        type: string
+        default: main
+  pull_request:
+    branches: [main]
+  schedule:
+    # Nightly, 06:00 UTC.
+    - cron: '0 6 * * *'
+
+# A new run for the same branch replaces the one in progress.
+concurrency:
+  group: qa-automation-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # Scheduled and PR runs have no inputs, so these fall back to defaults.
+  USE_MOCKS: ${{ inputs.use_mocks && 'true' || 'false' }}
+  API_LEVEL: ${{ inputs.api_level || '34' }}
+  FRAMEWORK_REF: ${{ inputs.framework_ref || 'main' }}
+
+jobs:
+  # Build the APK once, on a plain runner (no emulator needed for this part).
+  build:
+    name: Build release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      has_flows: ${{ steps.flows.outputs.has_flows }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Skip the whole run (without failing) until some flows exist, the same
+      # way scripts/test_all.sh does.
+      - name: Check for flows
+        id: flows
+        run: |
+          if compgen -G "qa_automation/flows/*.json" > /dev/null; then
+            echo "has_flows=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_flows=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No flows in qa_automation/flows/, so automation is skipped."
+          fi
+
+      - uses: actions/setup-java@v4
+        if: steps.flows.outputs.has_flows == 'true'
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - uses: subosito/flutter-action@v2
+        if: steps.flows.outputs.has_flows == 'true'
+        with:
+          channel: stable
+          cache: true
+
+      # .env is gitignored, so build it from repository variables. Values go
+      # through env vars rather than being interpolated into the script.
+      - name: Create .env
+        if: steps.flows.outputs.has_flows == 'true'
+        env:
+          API_BASE_URL: ${{ vars.API_BASE_URL }}
+        run: |
+          if [ "$USE_MOCKS" = "false" ] && [ -z "$API_BASE_URL" ]; then
+            echo "::error::Repository variable API_BASE_URL is not set (needed when use_mocks is false)."
+            exit 1
+          fi
+          {
+            printf 'API_BASE_URL=%s\n' "$API_BASE_URL"
+            printf 'USE_MOCKS=%s\n' "$USE_MOCKS"
+          } > .env
+
+      - name: Build APK
+        if: steps.flows.outputs.has_flows == 'true'
+        run: |
+          flutter pub get
+          flutter build apk --release --dart-define-from-file=.env
+
+      - uses: actions/upload-artifact@v4
+        if: steps.flows.outputs.has_flows == 'true'
+        with:
+          name: qa-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 7
+          if-no-files-found: error
+
+  automation:
+    name: Automation flows (API ${{ inputs.api_level || '34' }})
+    needs: build
+    if: needs.build.outputs.has_flows == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: palvo
+
+      # The framework lives in its own repo. A private repo needs the
+      # FRAMEWORK_REPO_TOKEN secret (a fine-grained PAT with read access to
+      # contents); a public one works with the default token.
+      - uses: actions/checkout@v4
+        with:
+          repository: palanikumarsky/android-automation-framework
+          ref: ${{ env.FRAMEWORK_REF }}
+          token: ${{ secrets.FRAMEWORK_REPO_TOKEN || github.token }}
+          path: framework
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: qa-apk
+          path: apk
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: framework/requirements.txt
+
+      - name: Install framework dependencies
+        run: pip install -r framework/requirements.txt
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Appium and the UiAutomator2 driver
+        run: |
+          npm install -g appium
+          appium driver install uiautomator2
+          appium --version
+
+      # Hardware acceleration for the emulator on Linux runners.
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # Cache the booted AVD snapshot so later runs skip the cold boot.
+      - name: Cache AVD
+        uses: actions/cache@v4
+        id: avd-cache
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-${{ env.API_LEVEL }}-google_apis-x86_64
+
+      - name: Create AVD snapshot
+        if: steps.avd-cache.outputs.cache-hit != 'true'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ env.API_LEVEL }}
+          target: google_apis
+          arch: x86_64
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: false
+          script: echo "Generated AVD snapshot for caching."
+
+      # Flow secrets (passwords and so on for ${NAME} placeholders) come from
+      # the FLOW_SECRETS secret: the contents of a KEY=VALUE file. If it is
+      # not set, the framework reads placeholders from environment variables.
+      - name: Write flow secrets
+        env:
+          FLOW_SECRETS_CONTENT: ${{ secrets.FLOW_SECRETS }}
+        run: |
+          if [ -n "$FLOW_SECRETS_CONTENT" ]; then
+            umask 077
+            printf '%s\n' "$FLOW_SECRETS_CONTENT" > "$RUNNER_TEMP/flow_secrets.env"
+            echo "FLOW_SECRETS=$RUNNER_TEMP/flow_secrets.env" >> "$GITHUB_ENV"
+          fi
+
+      # The framework reuses the emulator that is already running and leaves
+      # it running, so the runner action owns its lifecycle. The script runs
+      # in sh, one line per command, so keep it to a single line.
+      - name: Run automation flows
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          FRAMEWORK_DIR: ${{ github.workspace }}/framework
+          APK: ${{ github.workspace }}/apk/app-release.apk
+          PYTHON: python
+          FLOWS: ${{ inputs.flows }}
+        with:
+          api-level: ${{ env.API_LEVEL }}
+          target: google_apis
+          arch: x86_64
+          force-avd-creation: false
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          working-directory: palvo
+          script: bash scripts/test_automation.sh $FLOWS
+
+      # Reports, logs and failure screenshots, kept on pass and on failure.
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-reports-api${{ env.API_LEVEL }}-${{ github.run_number }}
+          path: |
+            framework/logs/
+            framework/screenshots/
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Job summary
+        if: always()
+        run: |
+          {
+            echo "### QA automation"
+            echo ""
+            echo "- **Emulator:** API $API_LEVEL (google_apis, x86_64)"
+            echo "- **Mock data:** $USE_MOCKS"
+            echo "- **Framework ref:** \`$FRAMEWORK_REF\`"
+            echo ""
+            shopt -s nullglob
+            reports=(framework/logs/result_*.json)
+            if [ ${#reports[@]} -gt 0 ]; then
+              echo "| Flow | Status | Steps passed | Duration |"
+              echo "| --- | --- | --- | --- |"
+              for r in "${reports[@]}"; do
+                python - "$r" <<'PY' || echo "| $(basename "$r") | unreadable | | |"
+          import json, sys
+          d = json.load(open(sys.argv[1]))
+          print(f"| {d.get('flow_name', '?')} | {d.get('status', '?')} "
+                f"| {d.get('passed_steps', 0)}/{d.get('total_steps', 0)} "
+                f"| {d.get('duration_seconds', 0)}s |")
+          PY
+              done
+            else
+              echo "No result reports were written."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

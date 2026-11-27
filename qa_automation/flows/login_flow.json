@@ -1,0 +1,49 @@
+{
+  "name": "Palvo Login",
+  "steps": [
+    {
+      "action": "enter_text",
+      "name": "enter_text Enter your email",
+      "strategy": "xpath",
+      "locator": "//android.widget.EditText[@hint=\"Enter your email\"]",
+      "value": "${QA_EMAIL}"
+    },
+    {
+      "action": "enter_text",
+      "name": "enter_text Enter your password",
+      "strategy": "xpath",
+      "locator": "//android.widget.EditText[@hint=\"Enter your password\"]",
+      "value": "${QA_PASSWORD}"
+    },
+    {
+      "action": "tap",
+      "name": "tap Show password",
+      "strategy": "accessibility_id",
+      "locator": "Show password"
+    },
+    {
+      "action": "tap",
+      "name": "tap Hide password",
+      "strategy": "accessibility_id",
+      "locator": "Hide password"
+    },
+    {
+      "action": "tap",
+      "name": "tap Sign in",
+      "strategy": "accessibility_id",
+      "locator": "Sign in"
+    },
+    {
+      "action": "tap",
+      "name": "tap You",
+      "strategy": "accessibility_id",
+      "locator": "You"
+    },
+    {
+      "action": "tap",
+      "name": "tap ACCOUNT Sign out",
+      "strategy": "accessibility_id",
+      "locator": "ACCOUNT\nSign out"
+    }
+  ]
+}

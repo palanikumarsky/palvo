@@ -6,6 +6,7 @@ A Flutter client for Palvo, a team chat app where people join spaces and talk in
 [![Dart](https://img.shields.io/badge/Dart-%5E3.8.1-0175C2?logo=dart)](https://dart.dev)
 ![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20iOS%20%7C%20Web-lightgrey)
 [![Build APK](https://github.com/palanikumarsky/palvo/actions/workflows/build-apk.yml/badge.svg)](https://github.com/palanikumarsky/palvo/actions/workflows/build-apk.yml)
+[![QA Automation](https://github.com/palanikumarsky/palvo/actions/workflows/qa-automation.yml/badge.svg)](https://github.com/palanikumarsky/palvo/actions/workflows/qa-automation.yml)
 
 <!-- TODO: add a license badge once a LICENSE file exists. -->
 
@@ -174,6 +175,8 @@ Integration tests live in [`integration_test/`](integration_test/) and run the w
 | `scripts/test_all.sh [--no-device] [-d DEVICE_ID]` | All of the above in order, stopping at the first failure. Automation is skipped while `qa_automation/flows/` has no flows | Unless `--no-device` |
 
 The automation script expects an `android-automation-framework` checkout two folders up (`../../android-automation-framework`) (or set `FRAMEWORK_DIR`). Run any script with `--help` for its options.
+
+In CI, [`.github/workflows/qa-automation.yml`](.github/workflows/qa-automation.yml) runs the automation flows on an Android emulator for every pull request to `main`, nightly, and on demand from the Actions tab. Sign-in values for the flows come from the `FLOW_SECRETS` repository secret.
 
 Run all tests in `test/` directly:
 

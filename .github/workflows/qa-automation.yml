@@ -167,15 +167,20 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      # Cache the booted AVD snapshot so later runs skip the cold boot.
-      - name: Cache AVD
-        uses: actions/cache@v4
+      # Cache the booted AVD snapshot so later runs skip the cold boot. Restore
+      # and save are separate steps so the cache is saved right after the
+      # clean snapshot is made. actions/cache would save at the end of the job,
+      # with the app under test already installed, and the next runner's APK
+      # (signed with a different debug key) would then fail to install over it.
+      # Bump the version in the key to throw away a bad cache.
+      - name: Restore AVD
+        uses: actions/cache/restore@v4
         id: avd-cache
         with:
           path: |
             ~/.android/avd/*
             ~/.android/adb*
-          key: avd-${{ env.API_LEVEL }}-google_apis-x86_64
+          key: avd-v2-${{ env.API_LEVEL }}-google_apis-x86_64
 
       - name: Create AVD snapshot
         if: steps.avd-cache.outputs.cache-hit != 'true'
@@ -188,6 +193,15 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: false
           script: echo "Generated AVD snapshot for caching."
+
+      - name: Save AVD
+        if: steps.avd-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: ${{ steps.avd-cache.outputs.cache-primary-key }}
 
       # Flow secrets (passwords and so on for ${NAME} placeholders) come from
       # the FLOW_SECRETS secret: the contents of a KEY=VALUE file. If it is
@@ -203,8 +217,10 @@ jobs:
           fi
 
       # The framework reuses the emulator that is already running and leaves
-      # it running, so the runner action owns its lifecycle. The script runs
-      # in sh, one line per command, so keep it to a single line.
+      # it running, so the runner action owns its lifecycle. Each script line
+      # runs as its own sh command. The app is uninstalled first because the
+      # framework installs with `adb install -r`, which fails if a copy
+      # signed with another key is already on the emulator.
       - name: Run automation flows
         uses: reactivecircus/android-emulator-runner@v2
         env:
@@ -220,7 +236,9 @@ jobs:
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           working-directory: palvo
-          script: bash scripts/test_automation.sh $FLOWS
+          script: |
+            adb uninstall com.palvo.app || true
+            bash scripts/test_automation.sh $FLOWS
 
       # Reports, logs and failure screenshots, kept on pass and on failure.
       - name: Upload reports

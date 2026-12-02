@@ -45,6 +45,8 @@ env:
   USE_MOCKS: ${{ inputs.use_mocks && 'true' || 'false' }}
   API_LEVEL: ${{ inputs.api_level || '34' }}
   FRAMEWORK_REF: ${{ inputs.framework_ref || 'main' }}
+  # Pinned; keep in step with ci.yml.
+  FLUTTER_VERSION: '3.50.1'
 
 jobs:
   # Build the APK once, on a plain runner (no emulator needed for this part).
@@ -81,6 +83,7 @@ jobs:
         if: steps.flows.outputs.has_flows == 'true'
         with:
           channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
 
       # .env is gitignored, so build it from repository variables. Values go

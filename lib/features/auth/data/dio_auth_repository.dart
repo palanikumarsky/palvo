@@ -35,8 +35,9 @@ class DioAuthRepository implements AuthRepository {
       final response = await _dio.get<Map<String, dynamic>>('/me');
       return User.fromJson(response.data!);
     } on DioException catch (e) {
-      // 401 here means the refresh failed too: sign in again. Other failures
-      // (offline, cold start) keep the tokens.
+      // 401 here means the refresh was rejected: sign in again. Other
+      // failures (offline, cold start, a refresh that didn't go through)
+      // keep the tokens.
       if (e.response?.statusCode == 401) {
         await _tokenStorage.clear();
         return null;

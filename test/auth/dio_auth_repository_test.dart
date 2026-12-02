@@ -307,6 +307,99 @@ void main() {
       await expectLater(repo.restoreSession(), throwsA(isA<AuthException>()));
       expect(await storage.read(), isNotNull);
     });
+
+    group('an expired access token whose refresh fails for now', () {
+      /// `/me` is refused with 401 (the access token expired), and the
+      /// refresh goes to [refresh].
+      (DioAuthRepository, _FakeAdapter) buildWithRefresh(
+        ResponseBody Function(RequestOptions) refresh,
+      ) => build(
+        (o) => o.path == '/auth/refresh'
+            ? refresh(o)
+            : _json(401, {
+                'error': {'code': 'invalid_token', 'message': 'x'},
+              }),
+      );
+
+      /// Restoring fails without ending the session: the refresh token may
+      /// still be good, so the tokens stay for the next try.
+      Future<AuthException> expectSessionKept(DioAuthRepository repo) async {
+        var expired = 0;
+        repo.sessionExpired.listen((_) => expired++);
+
+        late AuthException error;
+        await expectLater(
+          repo.restoreSession(),
+          throwsA(
+            isA<AuthException>().having((e) => error = e, 'error', anything),
+          ),
+        );
+        expect((await storage.read())?.refreshToken, 'refresh-1');
+        await pumpEventQueue();
+        expect(expired, 0);
+        return error;
+      }
+
+      test('server error (503) keeps the tokens', () async {
+        await saveTokens();
+        final (repo, adapter) = buildWithRefresh(
+          (_) => _json(503, {
+            'error': {'code': 'http_error', 'message': 'x'},
+          }),
+        );
+
+        await expectSessionKept(repo);
+        expect(
+          adapter.requests.where((r) => r.path == '/auth/refresh'),
+          hasLength(1),
+        );
+      });
+
+      test(
+        'rate limited (429) keeps the tokens and reads Retry-After',
+        () async {
+          await saveTokens();
+          final (repo, _) = buildWithRefresh(
+            (_) => _json(
+              429,
+              {
+                'error': {'code': 'rate_limited', 'message': 'x'},
+              },
+              headers: {'retry-after': '30'},
+            ),
+          );
+
+          final error = await expectSessionKept(repo);
+          expect(error.code, AuthException.rateLimited);
+          expect(error.retryAfter, const Duration(seconds: 30));
+        },
+      );
+
+      test('offline keeps the tokens and reports a network error', () async {
+        await saveTokens();
+        final (repo, _) = buildWithRefresh(
+          (o) => throw DioException.connectionError(
+            requestOptions: o,
+            reason: 'offline',
+          ),
+        );
+
+        final error = await expectSessionKept(repo);
+        expect(error.code, AuthException.network);
+      });
+
+      test('a refresh that times out keeps the tokens', () async {
+        await saveTokens();
+        final (repo, _) = buildWithRefresh(
+          (o) => throw DioException.receiveTimeout(
+            timeout: const Duration(seconds: 60),
+            requestOptions: o,
+          ),
+        );
+
+        await expectSessionKept(repo);
+      });
+    });
   });
 
   test('signOut clears tokens and revokes the refresh token', () async {

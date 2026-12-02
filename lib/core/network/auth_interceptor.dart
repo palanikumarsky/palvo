@@ -102,9 +102,13 @@ class AuthInterceptor extends QueuedInterceptor {
     if (tokens.authorizationHeader == sentAuth) {
       try {
         tokens = await _refreshShared(request, tokens);
-      } on DioException {
-        // Offline or the server failed: keep the tokens, report the 401.
-        return handler.next(err);
+      } on DioException catch (refreshError) {
+        // Rejected: the session is over (and already ended). Report the 401.
+        if (refreshError.response?.statusCode == 401) return handler.next(err);
+        // Offline, timed out or the server failed: the tokens are kept, and
+        // the caller gets that failure rather than the 401, so it doesn't
+        // take the session for over.
+        return handler.next(_refreshFailed(request, refreshError));
       }
     }
 
@@ -115,6 +119,21 @@ class AuthInterceptor extends QueuedInterceptor {
       handler.next(e);
     }
   }
+
+  /// [refreshError] (a refresh that didn't go through), reported on the
+  /// [request] that needed it. A 401 from the API then always means the
+  /// session has ended.
+  static DioException _refreshFailed(
+    RequestOptions request,
+    DioException refreshError,
+  ) => DioException(
+    requestOptions: request,
+    response: refreshError.response,
+    type: refreshError.type,
+    error: refreshError.error,
+    stackTrace: refreshError.stackTrace,
+    message: refreshError.message,
+  );
 
   /// Joins the refresh in flight, if any, rather than starting a second one
   /// with the same (by then used) refresh token.

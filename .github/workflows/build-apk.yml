@@ -21,6 +21,10 @@ concurrency:
 permissions:
   contents: write
 
+env:
+  # Pinned; keep in step with ci.yml.
+  FLUTTER_VERSION: '3.50.1'
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -40,6 +44,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
 
       # .env is gitignored, so build it from the repository variable. The value
@@ -56,7 +61,7 @@ jobs:
 
       - run: flutter pub get
 
-      - run: flutter analyze
+      - run: flutter analyze --no-fatal-infos
 
       - run: flutter test --dart-define-from-file=.env
 

@@ -1,0 +1,66 @@
+name: CI
+
+# The quality gate: formatting, static analysis and the unit, bloc and widget
+# tests. Runs on every pull request to main and on every push to main. Needs
+# no secrets or emulator, so it also runs for pull requests from forks.
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# A new push to the same branch or pull request replaces the run in progress.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # Pinned so a new stable release can't break the build on its own. Keep in
+  # step with build-apk.yml, qa-automation.yml and the README.
+  FLUTTER_VERSION: '3.50.1'
+
+jobs:
+  check:
+    name: Format, analyze and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - run: flutter --version
+
+      - run: flutter pub get
+
+      - name: Check formatting
+        run: dart format --output=none --set-exit-if-changed lib test integration_test
+
+      # Warnings and errors fail the build. Infos (e.g. a deprecation that a
+      # new Flutter release introduces) are reported but don't, so they can
+      # be migrated in their own change.
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos
+
+      # Some widget tests rely on mock mode, which is on by default, so no
+      # --dart-define is passed here.
+      - name: Test
+        run: flutter test --coverage
+
+      - name: Upload coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage/lcov.info
+          retention-days: 14
+          if-no-files-found: ignore

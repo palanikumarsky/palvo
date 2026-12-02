@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:palvo/core/constants/app_constants.dart';
 import 'package:palvo/core/constants/asset_paths.dart';
 import 'package:palvo/core/layout/breakpoints.dart';

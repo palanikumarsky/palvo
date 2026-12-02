@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:palvo/core/theme/app_colors.dart';
 
 /// Semantic colors that change between light and dark mode.

@@ -1,5 +1,5 @@
 import 'package:equatable/equatable.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:palvo/core/theme/avatar_colors.dart';
 
 /// Someone who used an invite code and is waiting for an admin to verify them.

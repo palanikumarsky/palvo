@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Rounded square with a centred icon on a tinted background, e.g. the
 /// moon next to "Theme" or the amber clock on "Request sent".

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:palvo/core/theme/app_palette.dart';
 
 /// Surface card: 20 radius, 1px line and a soft shadow (none in dark mode,

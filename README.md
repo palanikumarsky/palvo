@@ -2,9 +2,10 @@
 
 A Flutter client for Palvo, a team chat app where people join spaces and talk in channels, direct messages and threads.
 
-[![Flutter](https://img.shields.io/badge/Flutter-3.32%2B-02569B?logo=flutter)](https://flutter.dev)
+[![Flutter](https://img.shields.io/badge/Flutter-3.50.1-02569B?logo=flutter)](https://flutter.dev)
 [![Dart](https://img.shields.io/badge/Dart-%5E3.8.1-0175C2?logo=dart)](https://dart.dev)
 ![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20iOS%20%7C%20Web-lightgrey)
+[![CI](https://github.com/palanikumarsky/palvo/actions/workflows/ci.yml/badge.svg)](https://github.com/palanikumarsky/palvo/actions/workflows/ci.yml)
 [![Build APK](https://github.com/palanikumarsky/palvo/actions/workflows/build-apk.yml/badge.svg)](https://github.com/palanikumarsky/palvo/actions/workflows/build-apk.yml)
 [![QA Automation](https://github.com/palanikumarsky/palvo/actions/workflows/qa-automation.yml/badge.svg)](https://github.com/palanikumarsky/palvo/actions/workflows/qa-automation.yml)
 
@@ -48,7 +49,7 @@ A Flutter client for Palvo, a team chat app where people join spaces and talk in
 
 | Area             | Choice                                                                                                                                                                                         |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Framework        | Flutter 3.32+ (stable), Dart `^3.8.1`                                                                                                                                                          |
+| Framework        | Flutter 3.50.1 (stable), Dart `^3.8.1`                                                                                                                                                         |
 | State management | [`flutter_bloc`](https://pub.dev/packages/flutter_bloc) (Blocs and Cubits), [`bloc_concurrency`](https://pub.dev/packages/bloc_concurrency), [`equatable`](https://pub.dev/packages/equatable) |
 | Networking       | [`dio`](https://pub.dev/packages/dio) for REST, with an auth interceptor that refreshes tokens                                                                                                 |
 | Realtime         | [`socket_io_client`](https://pub.dev/packages/socket_io_client), connected to the API's `/ws` endpoint                                                                                         |
@@ -61,7 +62,7 @@ A Flutter client for Palvo, a team chat app where people join spaces and talk in
 
 ### Prerequisites
 
-- Flutter SDK 3.32 or later on the stable channel (Dart 3.8.1 or later)
+- Flutter SDK 3.50.1 on the stable channel, the version CI uses. Flutter 3.47 or later is required: Material widgets come from the [`material_ui`](https://pub.dev/packages/material_ui) package (`import 'package:material_ui/material_ui.dart';`), not `package:flutter/material.dart`, which is deprecated.
 - For Android: Android Studio with an Android SDK and JDK 17. The minimum supported Android version is API 23.
 - For iOS: macOS with Xcode and CocoaPods. The deployment target is iOS 12.0.
 - For web: Chrome, for `flutter run -d chrome`.
@@ -227,6 +228,8 @@ The output in `build/web` is a static site. Pass `--base-href /<path>/` if it is
 - The API must allow the site's origin in its CORS settings, for both the REST API and the `/ws` socket, or every request will fail in the browser.
 
 ### CI
+
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) is the quality gate. It runs on every pull request to `main` and every push to `main`, and checks formatting (`dart format --set-exit-if-changed`), runs `flutter analyze --no-fatal-infos` (warnings and errors fail the build, infos such as new deprecations don't) and runs `flutter test --coverage`, uploading `coverage/lcov.info` as an artifact. Every workflow pins Flutter with `FLUTTER_VERSION`, so update all three together.
 
 [`.github/workflows/build-apk.yml`](.github/workflows/build-apk.yml) runs only when triggered manually from the Actions tab. It always builds `main`, runs `flutter analyze` and `flutter test`, builds a release APK against the API set in the `API_BASE_URL` repository variable, and publishes it as a GitHub Release tagged `build-<run number>`.
 

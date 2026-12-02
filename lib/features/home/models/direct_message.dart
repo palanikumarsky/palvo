@@ -1,5 +1,5 @@
 import 'package:equatable/equatable.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:palvo/core/theme/avatar_colors.dart';
 
 /// A one-to-one conversation inside a space, with its latest message preview.

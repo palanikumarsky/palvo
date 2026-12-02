@@ -1,6 +1,6 @@
 import 'dart:ui';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Rounded dashed outline around [child], e.g. a pending space, a deleted
 /// message or a new invite code.

@@ -1,7 +1,7 @@
 @Tags(['widget'])
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:palvo/app.dart';
 import 'package:palvo/features/channel/presentation/chat_screen.dart';

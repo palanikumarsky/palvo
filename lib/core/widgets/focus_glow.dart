@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:palvo/core/theme/app_palette.dart';
 
 /// Draws a 4px indigo ring around [child] while anything inside it has

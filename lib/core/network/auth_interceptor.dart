@@ -103,8 +103,12 @@ class AuthInterceptor extends QueuedInterceptor {
       try {
         tokens = await _refreshShared(request, tokens);
       } on DioException catch (refreshError) {
-        // Rejected: the session is over (and already ended). Report the 401.
-        if (refreshError.response?.statusCode == 401) return handler.next(err);
+        // Rejected, or signed out meanwhile: the session is over. Report the
+        // 401.
+        if (refreshError.response?.statusCode == 401 ||
+            refreshError.message == _signedOut) {
+          return handler.next(err);
+        }
         // Offline, timed out or the server failed: the tokens are kept, and
         // the caller gets that failure rather than the 401, so it doesn't
         // take the session for over.
@@ -162,7 +166,30 @@ class AuthInterceptor extends QueuedInterceptor {
       rethrow;
     }
     final refreshed = AuthTokens.fromJson(response.data!);
-    await _tokenStorage.save(refreshed);
+    if (!await _tokenStorage.replace(tokens, refreshed)) {
+      // Signed out (or in again) while this was in flight. Saving would bring
+      // the old session back, so revoke the new refresh token instead, best
+      // effort as in signOut.
+      _plainDio
+          .fetch<void>(
+            base.copyWith(
+              method: 'POST',
+              path: '/auth/logout',
+              queryParameters: {},
+              headers: {},
+              data: {'refresh_token': refreshed.refreshToken},
+            ),
+          )
+          .ignore();
+      throw DioException(
+        requestOptions: base,
+        type: DioExceptionType.cancel,
+        message: _signedOut,
+      );
+    }
     return refreshed;
   }
+
+  /// Why a refresh that finished after signing out was dropped.
+  static const String _signedOut = 'Signed out while the token was refreshed';
 }

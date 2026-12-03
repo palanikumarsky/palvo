@@ -1,6 +1,7 @@
 @Tags(['unit'])
 library;
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -16,7 +17,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// Answers every request with [handler] and records what was sent.
 class _FakeAdapter implements HttpClientAdapter {
-  final ResponseBody Function(RequestOptions options) handler;
+  final FutureOr<ResponseBody> Function(RequestOptions options) handler;
   final List<RequestOptions> requests = [];
 
   _FakeAdapter(this.handler);
@@ -79,7 +80,7 @@ void main() {
   /// A repository over the real [AuthInterceptor]; every request, refreshes
   /// and retries included, goes to [handler].
   (DioAuthRepository, _FakeAdapter) build(
-    ResponseBody Function(RequestOptions) handler,
+    FutureOr<ResponseBody> Function(RequestOptions) handler,
   ) {
     final adapter = _FakeAdapter(handler);
     final options = BaseOptions(baseUrl: 'https://api.test/api/v1');
@@ -416,6 +417,127 @@ void main() {
     expect(await storage.read(), isNull);
     expect(adapter.requests.last.path, '/auth/logout');
     expect(adapter.requests.last.data, {'refresh_token': 'refresh-1'});
+  });
+
+  group('signing out while a refresh is in flight', () {
+    late Completer<void> releaseRefresh;
+
+    const refreshed = {
+      'access_token': 'access-2',
+      'refresh_token': 'refresh-2',
+      'token_type': 'bearer',
+      'expires_in': 900,
+    };
+
+    /// Signed in with an expired access token; the refresh is held until
+    /// [releaseRefresh] completes.
+    Future<(DioAuthRepository, _FakeAdapter)> buildWithHeldRefresh() async {
+      releaseRefresh = Completer<void>();
+      final built = build((o) async {
+        switch (o.path) {
+          case '/auth/login':
+            return _json(200, _loginBody);
+          case '/auth/refresh':
+            await releaseRefresh.future;
+            return _json(200, refreshed);
+          case '/auth/logout':
+            return ResponseBody.fromString('', 204);
+        }
+        return o.headers['Authorization'] == 'Bearer access-2'
+            ? _json(200, _user)
+            : _json(401, {
+                'error': {'code': 'invalid_token', 'message': 'x'},
+              });
+      });
+      await built.$1.signIn(email: 'ravi@palvo.com', password: 'x');
+      return built;
+    }
+
+    Future<void> untilRefreshSent(_FakeAdapter adapter) async {
+      while (!adapter.requests.any((r) => r.path == '/auth/refresh')) {
+        await pumpEventQueue();
+      }
+    }
+
+    test('the refreshed tokens are not saved', () async {
+      final (repo, adapter) = await buildWithHeldRefresh();
+
+      final restoring = repo.restoreSession();
+      await untilRefreshSent(adapter);
+      await repo.signOut();
+      releaseRefresh.complete();
+
+      expect(await restoring, isNull);
+      expect(await storage.read(), isNull);
+      // Nothing is sent with the refreshed token after signing out.
+      expect(
+        adapter.requests.where(
+          (r) => r.headers['Authorization'] == 'Bearer access-2',
+        ),
+        isEmpty,
+      );
+    });
+
+    test('the refreshed refresh token is revoked', () async {
+      final (repo, adapter) = await buildWithHeldRefresh();
+
+      final restoring = repo.restoreSession();
+      await untilRefreshSent(adapter);
+      await repo.signOut();
+      releaseRefresh.complete();
+      await restoring;
+      await pumpEventQueue(); // the logout request isn't awaited
+
+      expect(
+        adapter.requests
+            .where((r) => r.path == '/auth/logout')
+            .map((r) => r.data),
+        containsAll([
+          {'refresh_token': 'refresh-1'},
+          {'refresh_token': 'refresh-2'},
+        ]),
+      );
+    });
+
+    // While using the app (restoreSession only runs behind the splash,
+    // before the sign-in form can be used).
+    test('a new sign-in is not overwritten', () async {
+      final (repo, adapter) = await buildWithHeldRefresh();
+
+      final refreshing = auth.refreshSession();
+      await untilRefreshSent(adapter);
+      await repo.signOut();
+      await storage.save(
+        AuthTokens.fromJson({
+          'access_token': 'access-other',
+          'refresh_token': 'refresh-other',
+          'token_type': 'bearer',
+          'expires_in': 900,
+        }),
+      );
+      releaseRefresh.complete();
+
+      expect(await refreshing, isFalse);
+
+      expect((await storage.read())!.refreshToken, 'refresh-other');
+    });
+
+    test('a socket refresh reports false and saves nothing', () async {
+      final (repo, adapter) = await buildWithHeldRefresh();
+      var expired = 0;
+      repo.sessionExpired.listen((_) => expired++);
+
+      final refreshing = auth.refreshSession();
+      await untilRefreshSent(adapter);
+      await repo.signOut();
+      releaseRefresh.complete();
+
+      expect(await refreshing, isFalse);
+      expect(await storage.read(), isNull);
+      await pumpEventQueue();
+      // Signing out is not the session expiring.
+      expect(expired, 0);
+    });
   });
 
   group('TokenStorage.clearIfFreshInstall', () {

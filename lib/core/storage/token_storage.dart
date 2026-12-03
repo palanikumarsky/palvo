@@ -51,6 +51,17 @@ class TokenStorage {
     return _storage.write(key: _tokensKey, value: jsonEncode(tokens.toJson()));
   }
 
+  /// Saves [next] in place of [current], unless [current] is no longer what's
+  /// stored (signed out, or signed in again, since it was read). False then,
+  /// and nothing is saved.
+  Future<bool> replace(AuthTokens current, AuthTokens next) async {
+    final stored = await read();
+    // Checked and saved with no await in between, so a clear can't slip in.
+    if (stored?.refreshToken != current.refreshToken) return false;
+    await save(next);
+    return true;
+  }
+
   /// The stored tokens, or null when signed out or the entry is unreadable.
   Future<AuthTokens?> read() async {
     if (_loaded) return _cached;
